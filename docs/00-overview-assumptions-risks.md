@@ -45,15 +45,21 @@ Status: planning draft, awaiting owner review. Research date: 2026-12-05. No app
 | A6 | Users may bring their own provider keys (BYOK); a platform Keepa key is also supported. |
 | A7 | No automated supplier outreach, purchasing or payments on a user's behalf in any planned phase without explicit per-action approval. |
 
-## Ambiguities to resolve
+## Owner decisions (2026-12-05)
 
-| ID | Question | Default used until answered |
+| ID | Question | Answer | Consequence |
+|---|---|---|---|
+| Q1 | Country of business registration | United States | Stripe is the billing provider. Sales tax treatment of the subscription needs an accountant before charging. |
+| Q2 | Who pays for Keepa data | Support both; beta uses customer keys | Each beta customer needs their own Keepa API subscription. Data fetched with a customer key stays scoped to that organisation. |
+| Q3 | Subscription prices and limits | Placeholders | Entitlements are configurable; no public prices. |
+| Q4 | Amazon Brand Registry | Not enrolled | Brand Analytics cannot be tested; it stays disabled. |
+| Q5 | Monthly development budget | Keepa entry plan plus up to USD 100 for AI | Hard monthly model-spend cap of USD 100 in development, enforced by the gateway. |
+
+## Open question
+
+| ID | Question | Default |
 |---|---|---|
-| Q1 | Which country is the operating business registered in? Decides Stripe eligibility and tax handling. | Billing behind an adapter; Stripe first, a merchant-of-record provider as fallback. |
-| Q2 | Platform-paid data (our Keepa key) or BYOK only at launch? | Both supported; beta runs BYOK. |
-| Q3 | Subscription price points and quotas? | Placeholder entitlements, no public prices. |
-| Q4 | Is the founder brand-registered (would allow real Brand Analytics testing)? | No. |
-| Q5 | Monthly budget ceiling for data and model spend during development? | Keepa entry plan, model spend capped at USD 100/month. |
+| Q6 | Who pays model costs during beta, and what is the ceiling? The USD 100 limit covers development only. | Platform pays, with a per-workspace monthly cap set before beta. |
 
 ## Top risks
 
@@ -76,5 +82,5 @@ Status: planning draft, awaiting owner review. Research date: 2026-12-05. No app
 | Keepa API key | Owner (EUR 49/month entry plan) | Live product data |
 | Anthropic API credentials | Owner | Live AI missions |
 | Managed auth account | Owner | Production sign-in |
-| Billing account (see Q1) | Owner | Paid subscriptions |
+| Stripe account (US business) | Owner | Paid subscriptions |
 | Approval of this plan and milestone 0 | Owner | Production code |

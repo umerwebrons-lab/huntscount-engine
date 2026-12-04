@@ -32,5 +32,5 @@ All **Proposed** until the owner approves.
 ## ADR-010 Server-Sent Events backed by an event table
 **Decision:** one-way progress via SSE with replay. **Consequences:** simple reconnects; commands use REST.
 
-## ADR-011 Billing behind an adapter
-**Context:** eligibility depends on the business's country. **Decision:** entitlements and metering are ours; Stripe or a merchant-of-record provider plugs in. **Consequences:** payments can ship after beta without reworking limits.
+## ADR-011 Stripe billing behind an adapter
+**Context:** the business is registered in the United States (owner, 2026-12-05). **Decision:** Stripe for payments; entitlements and metering stay in our database. **Consequences:** payments can ship after beta without reworking limits; sales tax handling must be decided before charging. **Rejected for now:** a merchant-of-record provider.

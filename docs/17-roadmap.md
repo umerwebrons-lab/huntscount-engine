@@ -19,7 +19,7 @@ MVP (M0–M5): about 16 to 20 weeks.
 
 ## Approval gate
 
-Implementation starts after the owner reviews this plan and approves milestone 0, answers questions Q1–Q5 in [00](00-overview-assumptions-risks.md) (or accepts the defaults), and installs the prerequisites.
+Questions Q1–Q5 in [00](00-overview-assumptions-risks.md) were answered on 2026-12-05. Implementation starts after the owner approves milestone 0 and the prerequisites (Python, Docker) are installed.
 
 ## Long lead items to start now
 
