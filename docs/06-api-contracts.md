@@ -1,0 +1,88 @@
+# API Contracts
+
+Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth once code exists; this document defines intent.
+
+## Conventions
+
+- Auth: bearer token from the managed auth provider. Organisation from `X-Org-Id`, verified against membership server-side.
+- Money and rates are **strings** (`"29.99"`, `"0.15"`).
+- Timestamps are RFC 3339 UTC.
+- Cursor pagination: `?cursor=&limit=` → `{items, next_cursor}`.
+- `Idempotency-Key` required on POSTs that spend money or start work.
+- Errors use problem details: `{type, title, status, detail, code, request_id, errors[]}`.
+- Another tenant's resource returns 404.
+
+## Value envelope
+
+```json
+{"value":"1200","low":"700","high":"1900","unit":"units/month",
+ "data_class":"platform_estimate","confidence":0.45,"method":"rank_drop_v1",
+ "source":{"provider":"keepa","retrieved_at":"2026-12-05T10:00:00Z","evidence_id":"…"}}
+```
+
+`value: null` with `unavailable_reason` expresses missing data.
+
+## Endpoints
+
+| Method and path | Purpose | Min role |
+|---|---|---|
+| GET /me ; POST /organizations | Identity, workspace | any |
+| GET/POST/PATCH/DELETE /members, /invitations | Team | admin |
+| GET /providers | Registry and state | viewer |
+| PUT/DELETE /providers/{key}/credential | Set key (write-only, never returned) | admin |
+| POST /providers/{key}/test | Live connection check | admin |
+| POST /products/search | Filtered discovery; returns estimated token cost | researcher |
+| GET /products/{asin} | Detail | viewer |
+| GET /products/{asin}/history?series=price,rank,buybox&from= | History | viewer |
+| POST /products/compare | Up to 6 ASINs | viewer |
+| CRUD /watchlists, /watchlists/{id}/items | Saved products | researcher |
+| POST /imports ; GET /imports/{id} | CSV import with column mapping | researcher |
+| POST /missions ; GET /missions ; GET /missions/{id} | Missions | researcher |
+| POST /missions/{id}/estimate | Expected cost and duration range | researcher |
+| POST /missions/{id}/runs | Start | researcher |
+| GET /runs/{id} ; GET /runs/{id}/steps | Status | viewer |
+| GET /runs/{id}/events | SSE | viewer |
+| POST /runs/{id}/cancel, /resume ; POST /steps/{id}/retry | Control | researcher |
+| POST /runs/{id}/approvals/{approval_id} | Approve or reject a proposed constraint change | researcher |
+| GET /runs/{id}/opportunities ; GET /opportunities/{id} | Ranked results | viewer |
+| GET /opportunities/{id}/evidence | Citations | viewer |
+| POST /finance/calculate | Stateless calculation | viewer |
+| POST /finance/sensitivity ; POST /finance/cashflow | Analysis | viewer |
+| CRUD /opportunities/{id}/scenarios | Saved scenarios | researcher |
+| CRUD /suppliers, /quotes ; POST /quotes/compare | Sourcing | researcher |
+| POST /runs/{id}/reports ; GET /reports/{id} ; GET /reports/{id}/export?format=pdf | Reports (no raw provider data dumps) | researcher |
+| GET /usage?from=&to=&group_by= | Usage and cost | viewer |
+| GET /billing ; POST /billing/checkout | Subscription | owner |
+| POST /webhooks/billing | Signature-verified | none (signature) |
+| POST /organization/export ; DELETE /organization | Data rights | owner |
+| /admin/fee-tables, /admin/tariffs, /admin/providers | Platform staff | platform_admin |
+
+## Create mission
+
+```json
+POST /api/v1/missions
+{"name":"Kitchen under 15k","depth":"standard","spend_cap_usd":"5.00",
+ "constraints":{"capital_usd":"15000","risk_tolerance":"low",
+  "categories_include":["Home & Kitchen"],"categories_exclude":["Grocery"],
+  "price_min":"18","price_max":"60","target_margin_after_ads":"0.18",
+  "max_lead_days":60,"sourcing":"any","fulfilment":"FBA"}}
+```
+
+## SSE events
+
+`run.status`, `step.started`, `step.progress`, `step.completed`, `step.failed`, `strategy.revised`, `approval.required`, `budget.updated`, `opportunity.updated`. Each: `id` = per-run sequence number, `data` = `{run_id, seq, at, payload}`. Clients reconnect with `Last-Event-ID`.
+
+## Calculate
+
+```json
+POST /api/v1/finance/calculate
+{"fulfilment":"FBA","price":"29.99","order_qty":1000,
+ "unit":{"manufacturing":"5.00","packaging":"0.60","prep":"0.25"},
+ "shipment":{"freight_insurance":"1100","brokerage":"150","inspection":"300","mpf":"33.58","hmf":"7.00"},
+ "duty":{"ad_valorem_rate":"0.40","source":"user_assumption"},
+ "amazon":{"referral_rate":"0.15","referral_min":"0.30","fulfilment_fee":"5.00","storage_per_unit":"0.12","inbound_per_unit":"0.30"},
+ "returns":{"rate":"0.05","resellable_share":"0.50","processing_fee":"0"},
+ "ads":{"tacos":"0.12"},"launch_fixed":"3000"}
+```
+
+Response contains `landed_unit_cost`, `contribution_pre_ad`, `contribution_after_ad`, `margin_after_ad`, `breakeven_tacos`, `breakeven_units`, `unit_roi`, `warnings[]`, `engine_version`, and an itemised `breakdown[]`.

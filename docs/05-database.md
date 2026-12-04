@@ -1,0 +1,77 @@
+# Database Design
+
+```mermaid
+erDiagram
+  ORGANIZATION ||--o{ MEMBERSHIP : has
+  USER ||--o{ MEMBERSHIP : holds
+  ORGANIZATION ||--o{ PROVIDER_CREDENTIAL : owns
+  ORGANIZATION ||--o{ RESEARCH_MISSION : runs
+  ORGANIZATION ||--o{ WATCHLIST : keeps
+  ORGANIZATION ||--o{ SUPPLIER : records
+  ORGANIZATION ||--o| SUBSCRIPTION : has
+  PRODUCT ||--o{ PRODUCT_SNAPSHOT : has
+  PRODUCT ||--o{ TIMESERIES_POINT : has
+  WATCHLIST ||--o{ WATCHLIST_ITEM : contains
+  PRODUCT ||--o{ WATCHLIST_ITEM : referenced
+  RESEARCH_MISSION ||--o{ RESEARCH_RUN : attempts
+  RESEARCH_RUN ||--o{ RUN_STEP : consists
+  RESEARCH_RUN ||--o{ RUN_EVENT : emits
+  RESEARCH_RUN ||--o{ STRATEGY_REVISION : records
+  RUN_STEP ||--o{ EVIDENCE : collects
+  RUN_STEP ||--o{ MODEL_CALL : makes
+  RESEARCH_RUN ||--o{ OPPORTUNITY : proposes
+  OPPORTUNITY ||--o{ OPPORTUNITY_PRODUCT : covers
+  OPPORTUNITY ||--o{ FINDING : supported_by
+  FINDING ||--o{ FINDING_EVIDENCE : cites
+  EVIDENCE ||--o{ FINDING_EVIDENCE : cited
+  OPPORTUNITY ||--o{ SCORE_RESULT : scored
+  SCORING_PROFILE ||--o{ SCORE_RESULT : version
+  OPPORTUNITY ||--o{ FINANCIAL_SCENARIO : modelled
+  SUPPLIER ||--o{ QUOTE : gives
+  QUOTE ||--o{ QUOTE_TIER : has
+  OPPORTUNITY ||--o{ COMPLIANCE_ITEM : screened
+  RESEARCH_RUN ||--o{ REPORT : produces
+  ORGANIZATION ||--o{ USAGE_LEDGER : accrues
+  ORGANIZATION ||--o{ AUDIT_LOG : logs
+```
+
+## Key tables
+
+All tables: `id uuid` (v7), `created_at timestamptz`, `updated_at` where mutable. Tenant tables also have `org_id uuid not null`.
+
+| Table | Important columns |
+|---|---|
+| organization | name, status, data_region |
+| user | auth_subject (unique), email |
+| membership | org_id, user_id, role: owner, admin, researcher, viewer |
+| provider_registry | key, state, capabilities jsonb, license_policy_id, verified_at, verification_note |
+| license_policy | cache_ttl, retention, display_allowed, export_allowed, delete_on_termination_days |
+| provider_credential | org_id nullable (platform key), provider_key, ciphertext, key_version, last_ok_at |
+| product | marketplace, asin (unique together), title, brand, category_path |
+| product_snapshot | product_id, provider_key, scope_org_id nullable, retrieved_at, data jsonb, data_class |
+| timeseries_point | product_id, series, ts, value numeric, provider_key, scope_org_id; partitioned by month |
+| research_mission | constraints jsonb, constraints_version, depth, spend_cap_usd |
+| research_run | mission_id, status, attempt, resumed_from, budget jsonb, spent jsonb, lease_owner, lease_until, version |
+| run_step | run_id, agent, kind, status, idempotency_key (unique), input_hash, output jsonb, error jsonb, attempts |
+| run_event | run_id, seq (unique per run), type, payload |
+| strategy_revision | run_id, strategy, before jsonb, after jsonb, reason, evidence_ids, approved_by nullable |
+| evidence | run_id, source_type, provider_key, source_ref, retrieved_at, data_class, content_hash, payload jsonb, trusted boolean default false |
+| finding | opportunity_id, statement, metric jsonb, data_class, confidence numeric, materiality, validation_status |
+| scoring_profile | version, weights jsonb, curves jsonb, gates jsonb; immutable once used |
+| score_result | opportunity_id, profile_id, total, low, high, confidence, dimensions jsonb, gate_status |
+| financial_scenario | name, inputs jsonb, outputs jsonb, engine_version, fee_table_version, tariff_set_version |
+| fee_table / tariff_rate | effective_from, effective_to, source_url, verified_by, verified_at, rows |
+| supplier / quote / quote_tier | currency, fx_rate, fx_date, incoterm, moq, unit_price, lead_days, tooling, sample_cost, valid_until |
+| compliance_item | area, status: open, needs_professional, user_accepted_risk, blocked; never "cleared" by AI |
+| usage_ledger | kind: provider_tokens, model_tokens, storage; quantity, unit_cost, cost_usd, run_id, idempotency_key |
+| audit_log | actor, action, target, metadata; append-only |
+| webhook_event | provider, event_id (unique), processed_at |
+
+## Rules
+
+- **Isolation:** row-level security on every tenant table, policy `org_id = current_setting('app.org_id')::uuid`. The application role cannot bypass it. Child tables carry `org_id` too, with composite foreign keys preventing cross-tenant references.
+- **Shared product cache:** data fetched with a platform credential may be shared (`scope_org_id is null`) if the licence policy allows. Data fetched with a customer's own key stays scoped to that organisation.
+- **Money:** `numeric(18,6)`; currency column beside it. No floating point.
+- **Mock data:** lives only in separate development databases; `data_class='mock'` is rejected by a check constraint in production.
+- **Retention:** per licence policy; a deletion job removes a provider's data when its contract ends (Keepa: within 60 days).
+- **Migrations:** Alembic, forward-only in production, expand then contract for breaking changes. CI applies from empty and from the previous release.
