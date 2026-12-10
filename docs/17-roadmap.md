@@ -4,8 +4,8 @@ Durations assume one full-time developer with Claude Code; they are rough and ex
 
 | Milestone | Delivers | Needs | Rough duration | Status |
 |---|---|---|---|---|
-| P Planning | These documents | | | **Done, awaiting review** |
-| M0 Foundation | Sign-up, workspace, isolation, shell, CI | Python, Docker | 2 weeks | Not started |
+| P Planning | These documents | | | **Done and approved** |
+| M0 Foundation | Sign-up, workspace, isolation, shell, CI | Python | 2 weeks | **Built and verified locally**; managed sign-in and a first CI run pending ([notes](milestones/m0.md)) |
 | M1 Profit Lab | Complete deterministic financial tool | none | 2–3 weeks | Not started |
 | M2 Product data | Explorer, ASIN history, watchlists | Keepa key | 3–4 weeks | Not started |
 | M3 Mission engine | Durable runs, budgets, live progress | Anthropic credentials | 3–4 weeks | Not started |
