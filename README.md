@@ -1,4 +1,4 @@
-# Hunt Scout Engine AI
+﻿# Hunt Scout Engine AI
 
 AI-assisted Amazon US private-label research platform.
 
@@ -8,23 +8,25 @@ AI-assisted Amazon US private-label research platform.
 
 Prerequisites: Python 3.13, Node 24 or newer, Git.
 
+`dev.cmd` runs `scripts\dev.ps1` without changing your PowerShell execution policy, which blocks `.ps1` files by default.
+
 1. Get portable PostgreSQL 17 (no system install). Download the Windows x64 "binaries" zip from EDB, for example `https://get.enterprisedb.com/postgresql/postgresql-17.10-1-windows-x64-binaries.zip`, and extract its `pgsql` folder to `.tools\pgsql`.
 2. Run once, from the repository root:
 
    ```powershell
-   .\scripts\dev.ps1 setup
+   .\dev.cmd setup
    ```
 
-3. Start each in its own terminal:
+3. Run `.\start.cmd` (or double-click it) to open both, or start each in its own terminal:
 
    ```powershell
-   .\scripts\dev.ps1 api
-   .\scripts\dev.ps1 web
+   .\dev.cmd api
+   .\dev.cmd web
    ```
 
 4. Open http://127.0.0.1:3100 and create an account.
 
-`.\scripts\dev.ps1 check` runs lint, type checks, tests and the web build. Browser test: `npm run e2e` in `apps\web` after a build, with the API and web terminals stopped (it starts its own). `.\scripts\dev.ps1 db-stop` stops the database.
+`.\dev.cmd check` runs lint, type checks, tests and the web build. Browser test: `npm run e2e` in `apps\web` after a build, with the API and web terminals stopped (it starts its own). `.\dev.cmd db-stop` stops the database.
 
 The local database accepts any connection from this machine without a password, and sign-in is a development stand-in. Use neither for real data. The API refuses to start with development sign-in when `HS_ENV=production`.
 
