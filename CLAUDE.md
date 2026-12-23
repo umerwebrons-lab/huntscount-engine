@@ -1,6 +1,6 @@
 # Hunt Scout Engine AI
 
-Amazon US private-label research SaaS. Current phase: **milestone 1 built** (`docs/milestones/m1.md`). Next: milestone 2, product data.
+Amazon US private-label research SaaS. Current phase: **milestone 2 in progress** (`docs/milestones/m2.md`): data-source framework and four free public sources are built; catalog, CSV import, explorer and the Amazon adapter are next.
 
 Owner decision 2026-12-23: **free resources only** (details in `docs/00-overview-assumptions-risks.md`). Paid data providers, paid model APIs, Redis, Celery and billing are optional extras, never requirements.
 
@@ -9,7 +9,7 @@ Start with `docs/00-overview-assumptions-risks.md`, then read only the document 
 ## Non-negotiable rules
 
 - Never fabricate research results, quotes, test results, integration status or production readiness.
-- A provider is `verified_live` only after a real call; otherwise `awaiting_credentials`, `manual_import` or `disabled`.
+- A provider is `verified_live` only after a real call from that workspace; otherwise `unverified`, `failing`, `awaiting_credentials`, `manual_import`, `planned` or `disabled`.
 - Verify official docs and licence terms before building a connector; update `docs/03-data-providers.md`.
 - No scraping that bypasses platform restrictions. No automated access to Amazon websites.
 - Money uses `Decimal` and `numeric`; API money is a string. Models never compute money.
@@ -48,4 +48,4 @@ Final reports: what changed, what was tested, remaining issues, action needed. K
 
 ## Environment notes
 
-Windows 11 host without Docker; local PostgreSQL is a portable build in `.tools/`. Commands: `.\dev.cmd setup|db-start|db-stop|api|web|check`. Web runs on port 3100. Browser tests: `npm run build` then `npm run e2e` in `apps/web`, with the API and web terminals stopped.
+Windows 11 host without Docker; local PostgreSQL is a portable build in `.tools/`. Commands: `.\dev.cmd setup|db-start|db-stop|api|web|check`. Web runs on port 3100. Browser tests: `npm run build` then `npm run e2e` in `apps/web`, with the API and web terminals stopped. No test may reach the network: API tests install a mock transport (`tests/conftest.py`), browser tests stub the lookup routes. Real calls to data sources are opt-in: `HS_LIVE_TESTS=1 pytest tests/test_live_providers.py`. Outbound requests never carry the owner's name, email or project details; `HS_HTTP_CONTACT` is the only way a contact is sent.

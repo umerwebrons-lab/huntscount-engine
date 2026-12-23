@@ -44,9 +44,11 @@ All tables: `id uuid` (v7), `created_at timestamptz`, `updated_at` where mutable
 | organization | name, status, data_region |
 | user | auth_subject (unique), email |
 | membership | org_id, user_id, role: owner, admin, researcher, viewer |
-| provider_registry | key, state, capabilities jsonb, license_policy_id, verified_at, verification_note |
+| provider_registry | Not a table: the list of sources is code (`modules/providers/registry.py`). State is derived per workspace from `provider_connections` |
+| provider_connections (built; replaces provider_credential) | org_id, provider_key (unique together), credential bytea (encrypted with the server key), credential_set_by, credential_set_at, last_check_at, last_check_ok, last_check_detail |
+| provider_calls (built) | org_id, provider_key, operation, ok, status_code, duration_ms, created_at. One row per real network call; the application role can only insert and read |
+| provider_cache (built) | org_id, provider_key, cache_key (primary key together), payload jsonb, fetched_at, expires_at. Never shared between workspaces |
 | license_policy | cache_ttl, retention, display_allowed, export_allowed, delete_on_termination_days |
-| provider_credential | org_id nullable (platform key), provider_key, ciphertext, key_version, last_ok_at |
 | product | marketplace, asin (unique together), title, brand, category_path |
 | product_snapshot | product_id, provider_key, scope_org_id nullable, retrieved_at, data jsonb, data_class |
 | timeseries_point | product_id, series, ts, value numeric, provider_key, scope_org_id; partitioned by month |

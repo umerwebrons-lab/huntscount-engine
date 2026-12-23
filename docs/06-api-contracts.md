@@ -28,9 +28,11 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 |---|---|---|
 | GET /me ; POST /organizations | Identity, workspace | any |
 | GET/POST/PATCH/DELETE /members, /invitations | Team | admin |
-| GET /providers | Registry and state | viewer |
-| PUT/DELETE /providers/{key}/credential | Set key (write-only, never returned) | admin |
-| POST /providers/{key}/test | Live connection check | admin |
+| GET /providers | Every source with its state for this workspace, last real call and calls in 30 days (built) | viewer |
+| PUT/DELETE /providers/{key}/credential | Set or remove a credential: encrypted at rest, write-only, never returned (built; no source takes one yet) | admin |
+| POST /providers/{key}/test | Makes a real call and records the outcome (built) | admin |
+| GET /lookups/tariff?q= ; GET /lookups/recalls?q= | US tariff lines for a code or words; recalls by product name (built) | researcher |
+| GET /lookups/interest?q= or ?article= ; GET /lookups/fx?base=&quote= | Three years of Wikipedia page views with a seasonal index; a daily reference exchange rate (built) | researcher |
 | POST /products/search | Filtered discovery; returns estimated token cost | researcher |
 | GET /products/{asin} | Detail | viewer |
 | GET /products/{asin}/history?series=price,rank,buybox&from= | History | viewer |
@@ -62,6 +64,27 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 | POST /webhooks/billing | Signature-verified | none (signature) |
 | POST /organization/export ; DELETE /organization | Data rights | owner |
 | /admin/providers | Platform staff. Fee and tariff tables moved to /reference-tables, owned by each workspace | platform_admin |
+
+## Lookups
+
+Every lookup answers in the same envelope. `cached: true` means the answer came from this workspace's saved copy and `retrieved_at` is when it was really fetched.
+
+```json
+GET /api/v1/lookups/tariff?q=8205.51.30
+{"source": {"provider": "usitc_hts", "name": "US tariff schedule (USITC)",
+            "url": "https://hts.usitc.gov/search?query=8205.51.30",
+            "retrieved_at": "2026-12-23T15:08:21Z", "cached": false},
+ "data_class": "observed",
+ "caveats": ["Additional duties ... are not in this data. ...", "Choosing the tariff line ... is a legal classification. ..."],
+ "result": {"query": "8205.51.30", "release": "Revision 24 (2026)", "total": 3,
+            "lines": [{"hts": "8205.51.30", "description": "Other (including parts)", "general": "3.7%",
+                       "general_rate": "0.037", "inherited_from": null, "additional_rate": null,
+                       "see_also": [], "units": [], "footnotes": [], "special": "...", "other": "40%", "indent": 4}]}}
+```
+
+`general_rate` is a fraction as text, and `null` when the published rate is not a plain percentage. `additional_rate` is set only on a Chapter 99 heading that adds a percentage. The interest lookup adds `alternatives` (other matching articles) and `seasonality_class: "derived"`.
+
+Errors: `404 not_found_at_source` (the source has nothing by that name), `502 source_unavailable` (it failed; the failed call is still logged and the source shows as failing), `429 too_many_lookups` (30 real calls a minute per source), `409 no_live_check` or `no_credential_needed` on a source that has none.
 
 ## Create mission
 

@@ -5,9 +5,9 @@
 | Unit | Pytest, Vitest | finance, scoring, state transitions, adapters' mapping | every PR |
 | Property | Hypothesis | finance invariants (more cost never raises profit; no float drift), scoring bounds, gate dominance | every PR |
 | Golden | Pytest | hand-verified financial cases, starting with the example in 09 | every PR |
-| Integration | Pytest with real Postgres and Redis | repositories, RLS, queue, migrations | every PR |
+| Integration | Pytest with real Postgres | repositories, RLS, queue, migrations | every PR |
 | Isolation matrix | Pytest | every endpoint × foreign tenant × role | every PR |
-| Provider contract | Recorded fixtures per PR; live suite with real key nightly in staging | schema drift, errors, quotas | live pass required for `verified_live` |
+| Provider contract | Payloads with the real shape through a mock transport on every PR (no test can reach the network); opt-in live suite, `HS_LIVE_TESTS=1 pytest tests/test_live_providers.py` | parsing, errors, breaker, call log, cache; live: schema drift | a workspace shows `verified_live` only after its own real call |
 | Workflow resilience | Pytest | worker kill, duplicate delivery, cancel mid-step, resume, budget exhaustion | every PR |
 | Agent evals | Eval harness with recorded evidence packs | citation validity, no invented numbers, injection resistance, constraint adherence | on prompt or model change |
 | E2E | Playwright | the 14 acceptance criteria | staging |

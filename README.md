@@ -2,7 +2,7 @@
 
 AI-assisted Amazon US private-label research platform.
 
-**Status: milestone 1 (Profit Lab).** Accounts, workspaces, roles, invitations and tenant isolation work locally, and so does the Profit Lab: unit economics, three cases, sensitivity, cash timeline, risk simulation, saved scenarios and versioned Amazon fee tables. There is no product data or AI research yet.
+**Status: milestone 2 in progress (product data).** Accounts, workspaces, roles, invitations and tenant isolation work locally. So does the Profit Lab: unit economics, three cases, sensitivity, cash timeline, risk simulation, saved scenarios and versioned Amazon fee tables. Product checks look up the US duty rate, recall history, public interest over time and exchange rates from four free public sources, each shown as working only after a real call succeeds. There is no Amazon product data or AI research yet.
 
 The shipped Amazon fee tables are drafts copied from Amazon's published pages. Confirm each one against its source under Reference data before relying on a looked-up fee.
 
@@ -28,7 +28,9 @@ Prerequisites: Python 3.13, Node 24 or newer, Git.
 
 4. Open http://127.0.0.1:3100 and create an account.
 
-`.\dev.cmd check` runs lint, type checks, tests and the web build. Browser test: `npm run e2e` in `apps\web` after a build, with the API and web terminals stopped (it starts its own). `.\dev.cmd db-stop` stops the database.
+Setup writes `apps\api\.env`, including `HS_SECRET_KEY`, the key that encrypts stored data-source credentials. Keep that file: with a new key, stored credentials have to be entered again.
+
+`.\dev.cmd check` runs lint, type checks, tests and the web build. No test reaches the network; the real calls to the public data sources are opt-in (`HS_LIVE_TESTS=1`, see `apps\api\tests\test_live_providers.py`). Browser test: `npm run e2e` in `apps\web` after a build, with the API and web terminals stopped (it starts its own). `.\dev.cmd db-stop` stops the database.
 
 The local database accepts any connection from this machine without a password, and sign-in is a development stand-in. Use neither for real data. The API refuses to start with development sign-in when `HS_ENV=production`.
 

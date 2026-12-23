@@ -14,7 +14,7 @@ Browser ↔ API; API ↔ database; workers ↔ external providers and models; **
 |---|---|---|---|
 | T1 | Cross-tenant access | Server-side membership check, PostgreSQL RLS, composite keys, 404 on foreign IDs, tenant-prefixed storage and cache keys | Automated matrix over every endpoint |
 | T2 | Privilege escalation | Central policy function, deny by default | Role tests |
-| T3 | Stolen provider keys | Envelope encryption with a KMS-held key, write-only API, log redaction, rotation | Secret scanning; log assertions |
+| T3 | Stolen provider keys | Built: encrypted at rest with the server key `HS_SECRET_KEY` (Fernet), write-only API, never in the audit log or an error. Not built: a KMS-held key and rotation, which free local hosting does not offer | Tests read the stored bytes and every response |
 | T4 | Keys reaching the client | Provider calls only server-side | Bundle scan |
 | T5 | Prompt injection from listings, reviews, supplier text, imports | Delimit as data; schema-only output; extraction agents have no action or network tools; citations validated server-side; no URL following from content | Injection corpus in evals |
 | T6 | Data exfiltration through model output | Render as text or sanitised markdown; no remote images or auto links from model output; CSP | XSS tests |
@@ -22,7 +22,7 @@ Browser ↔ API; API ↔ database; workers ↔ external providers and models; **
 | T8 | Forged or replayed billing webhooks | Signature and timestamp check, unique event ID, fetch authoritative state | Replay tests |
 | T9 | Duplicate job side effects | Idempotency keys, leases | Double-delivery tests |
 | T10 | Malicious uploads | Size and type limits, parse in worker with limits, neutralise spreadsheet formulas on export | Fuzz tests |
-| T11 | SSRF | No user-supplied URL fetching; egress allow-list from workers | Review |
+| T11 | SSRF | Built: connectors call fixed hosts only, follow no redirects, and place user text only in query parameters or one encoded path segment. No user-supplied URL is ever fetched. Not built: an egress allow-list | Tests assert the hosts called and that a title cannot change the path |
 | T12 | Injection (SQL, command) | ORM and bound parameters; no shell calls with input | SAST |
 | T13 | Session theft | Managed auth, short-lived tokens, secure cookies, MFA for owners and platform admins | Config review |
 | T14 | Supply chain | Lockfiles, pinned actions, dependency and container scanning | CI |

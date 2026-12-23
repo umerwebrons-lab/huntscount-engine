@@ -4,7 +4,7 @@ Checked 2026-12-05. This is engineering research, not legal advice.
 
 Evidence level: **A** = read on the provider's or authority's own page; **B** = secondary source or search excerpt; **C** = not verified.
 
-Connector states: `planned`, `awaiting_credentials`, `verified_live`, `manual_import`, `disabled`. A connector reaches `verified_live` only after a contract test against the real service. **Nothing is `verified_live` today.**
+Connector states: `planned`, `awaiting_credentials`, `unverified`, `verified_live`, `failing`, `manual_import`, `disabled`. State is kept **per workspace**: a built connector starts `unverified`, becomes `verified_live` only after a real call from that workspace succeeds, and `failing` when the latest real call did not. The four free public sources below are built; their live contract tests passed on 2026-12-23.
 
 ## Free-source plan (2026-12-23)
 
@@ -14,15 +14,31 @@ The owner decided to use free resources only ([00](00-overview-assumptions-risks
 |---|---|---|---|
 | Amazon SP-API (own seller account) | Catalog search with sales ranks, fee estimates at a hypothetical price, competitor offers, gating check, own sales | planned, then `awaiting_credentials` | Free for a private app; needs the owner's Professional account and self-authorisation |
 | CSV import | Any export the owner is entitled to use | `manual_import` | Always available |
-| USITC tariff schedule | Base duty rate by HTS number, revision stamp | planned | Free, keyless. Additional duties (Section 301 and others) are **not** in the data |
-| CPSC recalls, openFDA | Recall history for a product type | planned | Free, keyless |
-| Wikimedia pageviews | Interest and seasonality proxy | planned | Free, CC0; needs a descriptive User-Agent |
-| Frankfurter | Exchange rates for supplier quotes | planned | Free, keyless |
+| USITC tariff schedule | Base duty rate by HTS number or product words, revision stamp, Chapter 99 headings | **built** (live test passed 2026-12-23) | Free, keyless. Which additional duties apply to a product is **not** in the data |
+| CPSC recalls | Recall history for a product type | **built** (live test passed 2026-12-23) | Free, keyless |
+| openFDA | Recalls for food, cosmetics and devices | planned | Free, keyless |
+| Wikimedia pageviews | Interest and seasonality proxy | **built** (live test passed 2026-12-23) | Free, CC0; needs a descriptive User-Agent |
+| Frankfurter | Exchange rates for supplier quotes | **built** (live test passed 2026-12-23) | Free, keyless |
 | Federal Register | Tariff notices | planned | Free, keyless |
 | USPTO TSDR | Trademark status by serial number | planned | Free key; no text search exists |
 | Keepa | History and discovery | `disabled` | Paid; optional later |
 | Product Advertising API | | `disabled` | Retired by Amazon; successor not licensed for research |
 | eBay Browse, Google Trends | | `disabled` | Partner-only with a licence that forbids price modelling; alpha by application only |
+
+## Connectors built (milestone 2)
+
+Code: `apps/api/src/huntscout/modules/providers/`. The registry (`registry.py`) is code, not a table: it lists every source, including the ones deliberately off, with its cost, terms and documentation link. Live tests: `HS_LIVE_TESTS=1 pytest tests/test_live_providers.py`.
+
+| Key | Calls | Reads | Behaviour worth knowing |
+|---|---|---|---|
+| `usitc_hts` | `GET hts.usitc.gov/reststop/search?keyword=`, `/releaseList` | Line number, description, general rate as published, units, footnotes; current revision name | A 10-digit line has no rate of its own and takes its 8-digit parent's. Only a plain percentage or "Free" becomes a number; a rate by weight stays text. A Chapter 99 heading that reads "the duty provided in the applicable subheading + 25%" is parsed as an added 25%, which the user chooses to apply. The service refused a custom product User-Agent with 403, so the HTTP library's default one is sent. Cached 24 hours. |
+| `cpsc_recalls` | `GET www.saferproducts.gov/RestWebServices/Recall?format=json&ProductName=` | Number, date, title, hazard, remedy, units, country of make | Text is third-party: cut to length, shown as plain text, and only links to `https://www.cpsc.gov/` are passed on. No result is not a clearance. Cached 12 hours. |
+| `frankfurter` | `GET api.frankfurter.dev/v1/latest?base=&symbols=` | One reference rate and its date | Kept as the exact published decimal. A reference rate, not a bank's rate. Cached 6 hours. |
+| `wikimedia_pageviews` | `GET en.wikipedia.org/w/api.php?action=opensearch` then `GET wikimedia.org/api/rest_v1/metrics/pageviews/per-article/...` | Best-matching article titles; 36 complete months of views | Seasonal index per calendar month (derived) needs 24 months. Sends `HuntScoutEngine/0.1 (private research tool)`; a contact is added only if the owner sets `HS_HTTP_CONTACT`. Cached 3 days (titles 7 days). |
+
+Shared behaviour (`http.py`, `service.py`): fixed hosts, no redirects, 20-second timeout, 8 MB cap, a circuit breaker per source (three failures, one minute), 30 real calls a minute per workspace and source, every real call logged with status and duration, answers cached per workspace, the response body never copied into an error. Decimal numbers in answers are parsed exactly, never as floats.
+
+Not built from the adapter contract below: token cost estimates, a per-credential token bucket and retries with backoff. They matter for metered sources; none is in use.
 
 ## Matrix
 
