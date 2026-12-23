@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, Numeric, cast, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
+from huntscout.core.config import Settings
 from huntscout.core.errors import AppError, not_found
 from huntscout.modules.catalog import csvfile
 from huntscout.modules.catalog.models import (
@@ -23,6 +24,7 @@ from huntscout.modules.catalog.models import (
 from huntscout.modules.finance.money import Number
 from huntscout.modules.identity import service as identity
 from huntscout.modules.identity.deps import OrgActor
+from huntscout.modules.providers import service as providers
 
 MARKETPLACE = "US"
 FIGURES = (
@@ -722,6 +724,147 @@ def add_snapshot(actor: OrgActor, asin: str, body: SnapshotIn) -> ProductDetail:
     actor.session.flush()
     actor.session.refresh(product)
     return get_product(actor, asin)
+
+
+# --- Amazon, through the workspace's own seller account ------------------------------------
+
+AMAZON_LABEL = "Amazon Selling Partner API"
+_NOT_PUBLISHED = (
+    "Amazon does not publish ratings, review counts or sales through this API, so those "
+    "figures were not touched."
+)
+
+
+class RefreshOut(ProductDetail):
+    # What was and was not read this time, in plain words.
+    notes: list[str]
+
+
+def refresh_from_amazon(actor: OrgActor, settings: Settings, asin: str) -> RefreshOut:
+    """Reads the item from Amazon now and records what it says as today's reading.
+
+    Name, brand, category, size and weight are replaced by Amazon's when it gives them.
+    Price, rank and number of offers become a dated reading like any other, so they join
+    the product's history and the newest figure still wins.
+    """
+    product = _find(actor, asin)
+    reading = providers.amazon_reading(actor, settings, product.asin)
+    item, offers = reading.item, reading.offers
+    notes = list(reading.notes)
+
+    for name in DETAILS:
+        value = getattr(item, name)
+        if value:
+            setattr(product, name, value)
+    for name in MEASURES:
+        value = getattr(item, name)
+        if value is not None:
+            setattr(product, name, value)
+    if item.measured == "item":
+        notes.append(
+            "Size and weight are of the bare item: Amazon gave none for the package, which is "
+            "what fees are based on."
+        )
+    elif item.measured is None:
+        notes.append("Amazon gave no size or weight for this item.")
+
+    figures: dict[str, Any] = dict.fromkeys(FIGURES)
+    figures["bsr"] = item.rank
+    if item.rank is None:
+        notes.append("Amazon gave no rank in a top-level category for this item.")
+    elif item.rank_category:
+        notes.append(f"The rank is in {item.rank_category}.")
+    if offers is not None:
+        figures["price"] = offers.price
+        figures["seller_count"] = offers.offer_count
+        if offers.price_basis == "buy_box":
+            notes.append("The price is the Buy Box price for a new item, shipping included.")
+        elif offers.price_basis == "lowest_offer":
+            notes.append(
+                "There was no Buy Box price: the price is the lowest new offer, shipping included."
+            )
+        else:
+            notes.append("Amazon gave no price in US dollars for a new item.")
+    notes.append(_NOT_PUBLISHED)
+
+    if any(value is not None for value in figures.values()):
+        _upsert_snapshots(
+            actor,
+            [
+                {
+                    "org_id": actor.org_id,
+                    "product_id": product.id,
+                    "source": "amazon_sp_api",
+                    "source_label": AMAZON_LABEL,
+                    "import_id": None,
+                    "observed_on": today(),
+                    "created_by": actor.user.id,
+                    **figures,
+                }
+            ],
+        )
+    recompute(actor, [product])
+    identity.audit(actor.session, actor.org_id, actor.user.id, "catalog.amazon_refreshed", asin)
+    actor.session.flush()
+    actor.session.refresh(product)
+    detail = get_product(actor, asin)
+    return RefreshOut(product=detail.product, history=detail.history, notes=notes)
+
+
+class AmazonItem(BaseModel):
+    asin: str
+    title: str
+    brand: str
+    category: str
+    rank: int | None
+    rank_category: str
+    in_catalog: bool
+
+
+class AmazonSearchOut(BaseModel):
+    source: providers.Source
+    data_class: Literal["observed"]
+    caveats: list[str]
+    query: str
+    total: int
+    items: list[AmazonItem]
+
+
+def amazon_search(actor: OrgActor, settings: Settings, words: str) -> AmazonSearchOut:
+    found, source = providers.amazon_search(actor, settings, words)
+    asins = [item.asin for item in found.items]
+    held = set(
+        actor.session.scalars(
+            select(Product.asin).where(
+                Product.org_id == actor.org_id,
+                Product.marketplace == MARKETPLACE,
+                Product.asin.in_(asins),
+            )
+        )
+    )
+    return AmazonSearchOut(
+        source=source,
+        data_class="observed",
+        caveats=[
+            "The first 20 matches in Amazon's own order. The count is how many items Amazon "
+            "says match, not a measure of demand.",
+            "A rank is shown only when Amazon gives one in a top-level category.",
+        ],
+        query=found.query,
+        total=found.total,
+        items=[
+            AmazonItem(
+                asin=item.asin,
+                title=item.title,
+                brand=item.brand,
+                category=item.category,
+                rank=item.rank,
+                rank_category=item.rank_category,
+                in_catalog=item.asin in held,
+            )
+            for item in found.items
+        ],
+    )
 
 
 # --- watchlists --------------------------------------------------------------------------

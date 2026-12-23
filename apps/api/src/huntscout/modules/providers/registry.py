@@ -77,14 +77,21 @@ PROVIDERS: tuple[Provider, ...] = (
     Provider(
         key="amazon_sp_api",
         name="Amazon Selling Partner API (your seller account)",
-        gives="Catalog search with sales ranks, fee estimates, competing offers, restrictions.",
-        kind="planned",
+        gives=(
+            "Catalog search; an item's name, brand, category, sales rank, package size and "
+            "weight; its Buy Box or lowest price and number of offers."
+        ),
+        kind="credentials",
         cost="Free for a private app on a Professional seller account",
         terms="Amazon Acceptable Use and Data Protection policies apply.",
-        docs_url="https://developer-docs.amazon/sp-api/",
+        docs_url="https://developer-docs.amazon/sp-api/docs/self-authorization",
         note=(
-            "Not built yet. Before using Amazon data to choose products, read clause 4.5 of "
-            "Amazon's Acceptable Use Policy yourself."
+            "Create a private app in Seller Central (Apps and Services, Develop Apps) with the "
+            "Product Listing and Pricing roles, authorise it for your own account, and enter "
+            "its three values here. Amazon does not publish ratings, review counts or sales "
+            "through this API. Fee estimates and selling restrictions are not read yet. Before "
+            "using Amazon data to choose products, read clause 4.5 of Amazon's Acceptable Use "
+            "Policy yourself."
         ),
         fields=(
             Field("client_id", "LWA client ID", secret=False),

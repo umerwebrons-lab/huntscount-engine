@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Response
 
+from huntscout.core.config import Settings, get_settings
 from huntscout.modules.catalog import service
 from huntscout.modules.identity.deps import OrgActor, require_role
 from huntscout.modules.identity.policy import Role
@@ -13,7 +14,10 @@ router = APIRouter(prefix="/api/v1")
 
 Viewer = Depends(require_role(Role.viewer))
 Researcher = Depends(require_role(Role.researcher))
+Config = Depends(get_settings)
 AsinPath = Annotated[str, Path(pattern=r"^[A-Za-z0-9]{10}$")]
+# Words a person types: letters, digits and ordinary punctuation, nothing that is markup.
+Words = Annotated[str, Query(min_length=2, max_length=80, pattern=r"^[\w .,'&/()%+-]+$")]
 
 
 @router.post("/imports/preview", response_model=service.PreviewOut)
@@ -68,6 +72,22 @@ def add_snapshot(
 ) -> service.ProductDetail:
     """Records figures for a date. The same date and label again replaces them."""
     return service.add_snapshot(actor, asin, body)
+
+
+@router.post("/products/{asin}/refresh", response_model=service.RefreshOut)
+def refresh_from_amazon(
+    asin: AsinPath, actor: OrgActor = Researcher, settings: Settings = Config
+) -> service.RefreshOut:
+    """Reads the item through the workspace's own Amazon seller account and records it."""
+    return service.refresh_from_amazon(actor, settings, asin)
+
+
+@router.get("/amazon/search", response_model=service.AmazonSearchOut)
+def amazon_search(
+    q: Words, actor: OrgActor = Researcher, settings: Settings = Config
+) -> service.AmazonSearchOut:
+    """A keyword search of Amazon's catalog through the workspace's own seller account."""
+    return service.amazon_search(actor, settings, " ".join(q.split()))
 
 
 @router.get("/watchlists", response_model=list[service.WatchlistOut])

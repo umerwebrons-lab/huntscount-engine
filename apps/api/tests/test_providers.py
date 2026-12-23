@@ -429,7 +429,7 @@ def test_a_stored_credential_is_encrypted_never_returned_and_audited(team, keyed
 
 def test_a_source_without_credentials_refuses_one(team):
     client, org, owner, _, _ = team
-    for key in ("usitc_hts", "amazon_sp_api", "keepa"):
+    for key in ("usitc_hts", "csv_import", "keepa"):
         response = client.put(
             f"{API}/providers/{key}/credential",
             json={"values": {"a": "b"}},
@@ -453,7 +453,7 @@ def test_no_source_is_called_live_before_a_real_call_succeeds(team):
         "cpsc_recalls": "unverified",
         "frankfurter": "unverified",
         "wikimedia_pageviews": "unverified",
-        "amazon_sp_api": "planned",
+        "amazon_sp_api": "awaiting_credentials",
         "csv_import": "manual_import",
         "keepa": "disabled",
         "amazon_pa_api": "disabled",
@@ -499,7 +499,7 @@ def test_a_failed_check_is_reported_as_failing_not_hidden(team, sources):
 
 def test_sources_that_are_off_or_not_built_have_no_check(team, sources):
     client, org, owner, _, _ = team
-    for key in ("amazon_sp_api", "csv_import", "keepa"):
+    for key in ("csv_import", "keepa", "google_trends"):
         response = client.post(f"{API}/providers/{key}/test", headers=owner.headers(org))
         assert (response.status_code, response.json()["code"]) == (409, "no_live_check")
     assert client.post(f"{API}/providers/nope/test", headers=owner.headers(org)).status_code == 404

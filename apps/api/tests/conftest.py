@@ -58,9 +58,11 @@ def _no_network(request: httpx.Request) -> httpx.Response:
 def offline() -> Iterator[None]:
     """No test reaches a real data source unless it installs a transport of its own."""
     from huntscout.modules.providers import http
+    from huntscout.modules.providers.connectors import spapi
 
     http.transport = httpx.MockTransport(_no_network)
     http.reset_breakers()
+    spapi.reset_tokens()
     yield
     http.transport = None
 

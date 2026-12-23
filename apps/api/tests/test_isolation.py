@@ -60,6 +60,8 @@ ORG_ROUTES: list[tuple[str, str, dict[str, str] | None]] = [
     ("PATCH", "/api/v1/products/{asin}", {}),
     ("DELETE", "/api/v1/products/{asin}", None),
     ("POST", "/api/v1/products/{asin}/snapshots", {}),
+    ("POST", "/api/v1/products/{asin}/refresh", None),
+    ("GET", "/api/v1/amazon/search", None),
     ("GET", "/api/v1/watchlists", None),
     ("POST", "/api/v1/watchlists", {}),
     ("PATCH", "/api/v1/watchlists/{watchlist_id}", {}),

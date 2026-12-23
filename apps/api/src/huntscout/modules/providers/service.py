@@ -4,6 +4,7 @@ import hashlib
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
+from urllib.parse import quote_plus
 from uuid import UUID
 
 from pydantic import BaseModel, ValidationError
@@ -17,7 +18,7 @@ from huntscout.core.errors import AppError, not_found
 from huntscout.modules.identity import service as identity
 from huntscout.modules.identity.deps import OrgActor
 from huntscout.modules.providers import crypto, http
-from huntscout.modules.providers.connectors import cpsc, frankfurter, usitc, wikimedia
+from huntscout.modules.providers.connectors import cpsc, frankfurter, spapi, usitc, wikimedia
 from huntscout.modules.providers.models import ProviderCache, ProviderCall, ProviderConnection
 from huntscout.modules.providers.registry import BY_KEY, PROVIDERS, Provider
 
@@ -278,10 +279,35 @@ _CHECKS: dict[str, Callable[[Settings], str]] = {
 }
 
 
+def _amazon(actor: OrgActor, settings: Settings) -> spapi.Credentials:
+    """The workspace's own Amazon credentials, decrypted for this request only."""
+    definition = provider(spapi.KEY)
+    connection = _connection(actor.session, actor.org_id, spapi.KEY)
+    if connection is None or connection.credential is None:
+        raise AppError(
+            409,
+            "awaiting_credentials",
+            f"{definition.name} is not connected. A workspace admin can connect it under "
+            "Data sources.",
+        )
+    try:
+        return spapi.Credentials.from_values(crypto.unseal(settings, connection.credential))
+    except KeyError as exc:
+        raise AppError(
+            409, "credential_unreadable", "The stored credential is incomplete. Enter it again."
+        ) from exc
+
+
 def check(actor: OrgActor, settings: Settings, key: str) -> CheckOut:
     """Makes a real call to the source and records the outcome."""
     provider(key)
     run = _CHECKS.get(key)
+    if key == spapi.KEY:
+        credentials = _amazon(actor, settings)
+
+        def run(_: Settings) -> str:
+            return spapi.check(credentials)
+
     if run is None:
         raise AppError(409, "no_live_check", "This source has no connection check.")
     try:
@@ -363,3 +389,62 @@ def lookup[T: BaseModel](
         provider=key, name=definition.name, url=page_url, retrieved_at=fetched, cached=False
     )
     return result, source
+
+
+# --- Amazon, with the workspace's own account ----------------------------------------------
+
+_OK = "The last call succeeded."
+
+
+def _unavailable(key: str, exc: http.ProviderError) -> AppError:
+    status = 404 if exc.status == 404 else 502
+    code = "not_found_at_source" if status == 404 else "source_unavailable"
+    return AppError(status, code, f"{provider(key).name}: {exc.detail}")
+
+
+class AmazonReading(BaseModel):
+    item: spapi.CatalogItem
+    # None when the offers could not be read; `notes` says why.
+    offers: spapi.Offers | None
+    notes: list[str]
+
+
+def amazon_reading(actor: OrgActor, settings: Settings, asin: str) -> AmazonReading:
+    """What Amazon says about one item now: the catalog entry, then its offers.
+
+    The catalog entry is required. The offers need a second role on the app, so a refusal
+    there is reported in the notes and the rest is still returned.
+    """
+    credentials = _amazon(actor, settings)
+    try:
+        found = _run(
+            actor, spapi.KEY, "catalog_item", lambda: spapi.item(credentials, asin), lambda _: _OK
+        )
+    except http.ProviderError as exc:
+        raise _unavailable(spapi.KEY, exc) from exc
+    notes: list[str] = []
+    offers: spapi.Offers | None = None
+    try:
+        offers = _run(
+            actor, spapi.KEY, "item_offers", lambda: spapi.offers(credentials, asin), lambda _: _OK
+        )
+    except http.ProviderError as exc:
+        notes.append(f"Price and number of offers were not read. {exc.detail}")
+    return AmazonReading(item=found, offers=offers, notes=notes)
+
+
+def amazon_search(
+    actor: OrgActor, settings: Settings, words: str
+) -> tuple[spapi.SearchResult, Source]:
+    """A keyword search of Amazon's catalog, kept for an hour so a repeat costs no call."""
+    credentials = _amazon(actor, settings)
+    return lookup(
+        actor,
+        spapi.KEY,
+        "search",
+        (words.lower(),),
+        timedelta(hours=1),
+        spapi.SearchResult,
+        lambda: spapi.search(credentials, words),
+        "https://www.amazon.com/s?k=" + quote_plus(words),
+    )
