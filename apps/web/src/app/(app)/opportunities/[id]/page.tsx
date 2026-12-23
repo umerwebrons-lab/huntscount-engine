@@ -12,6 +12,7 @@ import {
   Metrics,
   ScoreMeter,
 } from "@/components/research/opportunity";
+import { RecallsFound } from "@/components/research/recalls";
 import { CheckedRules } from "@/components/research/rules";
 import { StatusBadge } from "@/components/research/status";
 import { useWorkspace } from "@/components/shell";
@@ -317,6 +318,15 @@ export default function OpportunityPage() {
             Product rules
           </h2>
           <CheckedRules checked={detail.compliance} />
+        </section>
+      )}
+
+      {detail.recalls && (
+        <section className="panel space-y-3" aria-labelledby="recalls-heading">
+          <h2 id="recalls-heading" className="font-semibold">
+            Recalls of this kind of product
+          </h2>
+          <RecallsFound found={detail.recalls} />
         </section>
       )}
 

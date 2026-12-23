@@ -10,6 +10,7 @@ import { ErrorState, Loading } from "@/components/states";
 import { ApiError, api } from "@/lib/client";
 import { units, usd } from "@/lib/decimal";
 import { downloadReport, type OpportunityList } from "@/lib/opportunities";
+import { searchedText } from "@/lib/recalls";
 import { ruleLabels } from "@/lib/rules";
 import { useRuleSet } from "@/lib/use-rule-set";
 import {
@@ -421,7 +422,7 @@ export default function RunPage() {
           <p>{result.summary}</p>
           <p className="muted text-sm">
             {result.counts.screened} screened · {result.counts.candidates} fit · {result.counts.added} added
-            from Amazon · {result.counts.read} read from Amazon.
+            from Amazon · {result.counts.read} read from Amazon{searchedText(result.counts)}.
             {!result.ranking &&
               " This run was made before results were scored, so its products are listed by name."}
           </p>

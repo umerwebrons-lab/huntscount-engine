@@ -1,5 +1,6 @@
 /** What a run found, as the API returns it, and the words each state is shown with. */
 
+import type { Recalls } from "@/lib/recalls";
 import type { Checked } from "@/lib/rules";
 
 type Tone = "good" | "warning" | "critical" | "neutral";
@@ -185,6 +186,8 @@ export type Detail = {
   unknown_points: string;
   /** The rule check. Absent on results from before rules were checked. */
   compliance?: Checked | null;
+  /** A search of the published recalls. Absent when the run made none for this product. */
+  recalls?: Recalls | null;
   critique: {
     verdict: string | null;
     doubts: Doubt[];

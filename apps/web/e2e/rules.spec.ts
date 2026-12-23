@@ -97,6 +97,10 @@ test("a regulated kind of product is blocked until the mission allows it", async
       "1 product is blocked, being of a regulated kind the mission does not allow: Children's products (1).",
     ),
   ).toBeVisible();
+  // Recalls are looked up only through a source that has answered a check in this workspace.
+  await expect(
+    result.getByText(/^Recalls are not looked up: the recalls source has not answered a check/),
+  ).toBeVisible();
   const ranked = result.getByRole("table", { name: "Ranked results, best first" });
   await expect(ranked.getByRole("row")).toHaveCount(4);
   // Same figures, so the order follows the rules: no rule, then one rule, then no count at all.
