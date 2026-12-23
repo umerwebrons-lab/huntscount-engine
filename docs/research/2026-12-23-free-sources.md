@@ -29,7 +29,8 @@ All rows A (reference pages and Amazon's models repository). Rates are defaults;
 
 - **Own sales:** report `GET_SALES_AND_TRAFFIC_REPORT` needs the Brand Analytics role but not Brand Registry (A). Search-term and search-query reports need Brand Registry (A).
 - **Not available:** no "bought in past month" or sales estimate field was found in the Catalog Items model or any SP-API document.
-- **Not verified:** whether a fee estimate succeeds for an ASIN the seller does not list; the `FeeType` names in the response; Amazon retail's own seller ID.
+- **Field names used by the adapter** (A, read 2026-12-23 from Amazon's models repository, `catalogItems_2022-04-01.json` and `productPricingV0.json`): catalog `summaries[].itemName`, `brand`, `websiteDisplayGroupName`, `browseClassification.displayName`; `salesRanks[].displayGroupRanks[].title` and `rank`; `dimensions[].package` and `item`, each with `height`, `length`, `width`, `weight` as `{unit, value}` (the model lists no allowed units; its samples show inches, pounds, centimeters, kilograms); search `numberOfResults`, `pagination.nextToken`, `items`, `pageSize` at most 20; offers `payload.Summary.TotalOfferCount`, `BuyBoxPrices[]` and `LowestPrices[]` with `condition`, `LandedPrice`, `ListingPrice`, `Shipping` as `{CurrencyCode, Amount}`; errors under `errors[]` with `code` and `message`. Token answer: `access_token`, `token_type`, `expires_in`. Request headers: `x-amz-access-token`, `x-amz-date`, and a `user-agent` of the form `App/Version (Language=...)`.
+- **Not verified:** any of the above against a live answer; whether a fee estimate succeeds for an ASIN the seller does not list; the `FeeType` names in the response; Amazon retail's own seller ID; which roles each call needs beyond the reference pages.
 
 ### Policy points that constrain the design
 

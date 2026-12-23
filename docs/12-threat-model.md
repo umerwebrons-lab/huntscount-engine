@@ -14,7 +14,7 @@ Browser ↔ API; API ↔ database; workers ↔ external providers and models; **
 |---|---|---|---|
 | T1 | Cross-tenant access | Server-side membership check, PostgreSQL RLS, composite keys, 404 on foreign IDs, tenant-prefixed storage and cache keys | Automated matrix over every endpoint |
 | T2 | Privilege escalation | Central policy function, deny by default | Role tests |
-| T3 | Stolen provider keys | Built: encrypted at rest with the server key `HS_SECRET_KEY` (Fernet), write-only API, never in the audit log or an error. Not built: a KMS-held key and rotation, which free local hosting does not offer | Tests read the stored bytes and every response |
+| T3 | Stolen provider keys | Built: encrypted at rest with the server key `HS_SECRET_KEY` (Fernet), write-only API, never in the audit log or an error. Amazon access tokens are held in memory only and usable only by the workspace that stored the credentials. Not built: a KMS-held key and rotation, which free local hosting does not offer | Tests read the stored bytes and every response |
 | T4 | Keys reaching the client | Provider calls only server-side | Bundle scan |
 | T5 | Prompt injection from listings, reviews, supplier text, imports | Delimit as data; schema-only output; extraction agents have no action or network tools; citations validated server-side; no URL following from content | Injection corpus in evals |
 | T6 | Data exfiltration through model output | Render as text or sanitised markdown; no remote images or auto links from model output; CSP | XSS tests |

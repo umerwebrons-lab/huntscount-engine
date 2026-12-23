@@ -12,7 +12,7 @@ The owner decided to use free resources only ([00](00-overview-assumptions-risks
 
 | Provider | Gives us | State | Why |
 |---|---|---|---|
-| Amazon SP-API (own seller account) | Catalog search with sales ranks, fee estimates at a hypothetical price, competitor offers, gating check, own sales | planned, then `awaiting_credentials` | Free for a private app; needs the owner's Professional account and self-authorisation |
+| Amazon SP-API (own seller account) | Built: catalog search, one item's name, brand, category, top-level rank and package size, Buy Box or lowest price, number of offers. Not built: fee estimates at a hypothetical price, gating check, own sales | **built, never called live**: `awaiting_credentials` until the owner connects | Free for a private app; needs the owner's Professional account and self-authorisation. Requests and parsing follow Amazon's published models (Catalog Items 2022-04-01, Product Pricing v0), re-read 2026-12-23 |
 | CSV import | Any export the owner is entitled to use | **built**, `manual_import` | Always available. Nothing is fetched: the user loads a file, matches its columns, and names its source and date ([m2](milestones/m2.md)) |
 | USITC tariff schedule | Base duty rate by HTS number or product words, revision stamp, Chapter 99 headings | **built** (live test passed 2026-12-23) | Free, keyless. Which additional duties apply to a product is **not** in the data |
 | CPSC recalls | Recall history for a product type | **built** (live test passed 2026-12-23) | Free, keyless |

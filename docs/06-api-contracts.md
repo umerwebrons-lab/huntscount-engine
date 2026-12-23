@@ -29,7 +29,7 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 | GET /me ; POST /organizations | Identity, workspace | any |
 | GET/POST/PATCH/DELETE /members, /invitations | Team | admin |
 | GET /providers | Every source with its state for this workspace, last real call and calls in 30 days (built) | viewer |
-| PUT/DELETE /providers/{key}/credential | Set or remove a credential: encrypted at rest, write-only, never returned (built; no source takes one yet) | admin |
+| PUT/DELETE /providers/{key}/credential | Set or remove a credential: encrypted at rest, write-only, never returned (built; used by `amazon_sp_api`) | admin |
 | POST /providers/{key}/test | Makes a real call and records the outcome (built) | admin |
 | GET /lookups/tariff?q= ; GET /lookups/recalls?q= | US tariff lines for a code or words; recalls by product name (built) | researcher |
 | GET /lookups/interest?q= or ?article= ; GET /lookups/fx?base=&quote= | Three years of Wikipedia page views with a seasonal index; a daily reference exchange rate (built) | researcher |
@@ -37,6 +37,8 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 | GET /products/{asin} | The product, each current figure with its date, source and data class, and every dated reading oldest first (built) | viewer |
 | POST /products ; PATCH/DELETE /products/{asin} | Add by ASIN; change title, brand, category, note, size and weight; delete with its history (built) | researcher |
 | POST /products/{asin}/snapshots | Record figures for a date. The same date and source name again replaces them (built) | researcher |
+| POST /products/{asin}/refresh | Reads the item through the workspace's own Amazon account and records today's reading; answers with the product, its history and notes on what was and was not read. 409 `awaiting_credentials` when not connected; 404 `not_found_at_source` when Amazon has no such item (built, not proven live) | researcher |
+| GET /amazon/search?q= | Keyword search of Amazon's catalog through the workspace's own account: the first 20 items, each marked if already tracked, in the lookup envelope (built, not proven live) | researcher |
 | GET /watchlists | Lists with their product counts (built) | viewer |
 | POST /watchlists ; PATCH/DELETE /watchlists/{id} ; PUT/DELETE /watchlists/{id}/items/{asin} | Manage lists and their products (built) | researcher |
 | POST /imports/preview | Reads a file's columns and suggests which field each fills. Stores nothing (built) | researcher |
