@@ -57,6 +57,7 @@ export const STAGES: Record<string, string> = {
   refresh: "Refresh",
   analyse: "Score",
   recalls: "Recalls",
+  interest: "Interest",
   validate: "Check",
 };
 
@@ -145,7 +146,7 @@ export type Candidate = {
 };
 export type RunResult = {
   summary: string;
-  counts: { screened: number; candidates: number; added: number; read: number; recall_searches?: number };
+  counts: { screened: number; candidates: number; added: number; read: number; recall_searches?: number; interest_lookups?: number };
   rejected: Record<string, number>;
   candidates: Candidate[];
   listed: number;

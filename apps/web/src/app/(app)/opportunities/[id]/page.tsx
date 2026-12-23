@@ -12,6 +12,7 @@ import {
   Metrics,
   ScoreMeter,
 } from "@/components/research/opportunity";
+import { InterestRead } from "@/components/research/interest";
 import { RecallsFound } from "@/components/research/recalls";
 import { CheckedRules } from "@/components/research/rules";
 import { StatusBadge } from "@/components/research/status";
@@ -327,6 +328,15 @@ export default function OpportunityPage() {
             Recalls of this kind of product
           </h2>
           <RecallsFound found={detail.recalls} />
+        </section>
+      )}
+
+      {detail.interest?.article && (
+        <section className="panel space-y-3" aria-labelledby="interest-heading">
+          <h2 id="interest-heading" className="font-semibold">
+            Public interest in this kind of product
+          </h2>
+          <InterestRead seen={detail.interest} />
         </section>
       )}
 

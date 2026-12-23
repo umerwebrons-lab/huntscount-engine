@@ -6,6 +6,7 @@ import type { DutyRow } from "./profit-lab";
 import {
   STATES,
   chapter99Kind,
+  leftOutText,
   monthLabel,
   retrieved,
   withAddedDuty,
@@ -158,5 +159,19 @@ describe("interest charts", () => {
     expect(screen.getByText("Typical month (1.0)")).toBeTruthy();
     expect(within(chart).getByText("Dec")).toBeTruthy();
     expect(screen.getByRole("row", { name: "December 1.85" })).toBeTruthy();
+  });
+});
+
+describe("a month the source had not finished counting", () => {
+  it("is named with the few views counted for it", () => {
+    expect(leftOutText({ month: "2026-11", views: 10 })).toBe(
+      "Nov 2026 is left out: the source had counted only 10 views for it when it was read.",
+    );
+    expect(leftOutText({ month: "2026-11", views: 1 })).toMatch(/only 1 view for it/);
+  });
+
+  it("says nothing when no month was left out", () => {
+    expect(leftOutText(null)).toBeNull();
+    expect(leftOutText(undefined)).toBeNull();
   });
 });

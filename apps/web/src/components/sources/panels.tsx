@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { InterestChart, SeasonChart } from "@/components/charts/interest";
 import { ErrorState, Loading } from "@/components/states";
 import { ApiError, api } from "@/lib/client";
-import { MONTH_NAMES, type Fx, type Interest, type Recalls } from "@/lib/sources";
+import { MONTH_NAMES, leftOutText, type Fx, type Interest, type Recalls } from "@/lib/sources";
 import { SourceLine } from "./source-line";
 
 type Failure = { message: string; missing: boolean };
@@ -170,6 +170,7 @@ export function InterestPanel({ orgId, words }: { orgId: string; words: string }
       ) : (
         <InterestChart months={months} />
       )}
+      {found.result.left_out && <p className="muted text-sm">{leftOutText(found.result.left_out)}</p>}
       {seasonality.length === 12 ? (
         <div className="space-y-2">
           <h3 className="font-medium">Seasonal pattern</h3>

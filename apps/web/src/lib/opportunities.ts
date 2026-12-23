@@ -1,5 +1,6 @@
 /** What a run found, as the API returns it, and the words each state is shown with. */
 
+import type { InterestSeen } from "@/lib/interest";
 import type { Recalls } from "@/lib/recalls";
 import type { Checked } from "@/lib/rules";
 
@@ -188,6 +189,8 @@ export type Detail = {
   compliance?: Checked | null;
   /** A search of the published recalls. Absent when the run made none for this product. */
   recalls?: Recalls | null;
+  /** Public interest in this kind of product. Absent when the run did not read it. */
+  interest?: InterestSeen | null;
   critique: {
     verdict: string | null;
     doubts: Doubt[];

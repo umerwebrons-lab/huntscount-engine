@@ -105,6 +105,8 @@ export type Interest = Lookup<{
   months: Month[];
   seasonality: Season[];
   peak_months: number[];
+  /** The newest month, when the source had not finished counting it. It is not in `months`. */
+  left_out?: Month | null;
 }> & { alternatives: string[]; seasonality_class: string };
 
 export const MONTH_NAMES = [
@@ -126,6 +128,13 @@ export const MONTH_NAMES = [
 export function monthLabel(month: string): string {
   const [year, number] = month.split("-");
   return `${MONTH_NAMES[Number(number) - 1]?.slice(0, 3) ?? number} ${year}`;
+}
+
+/** A newest month the source had not finished counting, in a sentence. */
+export function leftOutText(month: Month | null | undefined): string | null {
+  if (!month) return null;
+  const views = `${month.views} ${month.views === 1 ? "view" : "views"}`;
+  return `${monthLabel(month.month)} is left out: the source had counted only ${views} for it when it was read.`;
 }
 
 /** When an answer was fetched, in the reader's own time zone. */

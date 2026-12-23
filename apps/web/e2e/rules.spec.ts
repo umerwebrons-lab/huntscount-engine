@@ -101,6 +101,9 @@ test("a regulated kind of product is blocked until the mission allows it", async
   await expect(
     result.getByText(/^Recalls are not looked up: the recalls source has not answered a check/),
   ).toBeVisible();
+  await expect(
+    result.getByText(/^Public interest is not read: the page-views source has not answered a check/),
+  ).toBeVisible();
   const ranked = result.getByRole("table", { name: "Ranked results, best first" });
   await expect(ranked.getByRole("row")).toHaveCount(4);
   // Same figures, so the order follows the rules: no rule, then one rule, then no count at all.
