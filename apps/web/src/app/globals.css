@@ -83,6 +83,8 @@ body {
   .muted { color: var(--muted); }
   .swatch { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 2px; flex: none; }
   .numbers th, .numbers td { padding: 0.25rem 0.5rem; }
+  /* A phone has no width to spare: less space between the columns of a table. */
+  @media (max-width: 639px) { .numbers th, .numbers td { padding: 0.25rem 0.375rem; } }
   .numbers td { text-align: right; }
   .numbers th { text-align: left; font-weight: 400; }
   .numbers thead th { color: var(--muted); font-size: 0.875rem; }

@@ -397,7 +397,11 @@ export function RankedTable({ items }: { items: OpportunityRow[] }) {
         <thead>
           <tr>
             <th scope="col" className="text-right">
-              Rank
+              {/* A narrow screen has no room for the word: it shows a sign and keeps the name. */}
+              <span aria-hidden="true" className="sm:hidden">
+                #
+              </span>
+              <span className="sr-only sm:not-sr-only">Rank</span>
             </th>
             <th scope="col">Product</th>
             <th scope="col" className="text-right">
@@ -426,8 +430,8 @@ export function RankedTable({ items }: { items: OpportunityRow[] }) {
             return (
               <tr key={item.id} className="border-t align-top" style={{ borderColor: "var(--border)" }}>
                 <td>{item.rank}</td>
-                <th scope="row" className="max-w-xs">
-                  <Link href={`/opportunities/${item.id}`} className="underline break-words">
+                <th scope="row" className="max-w-xs [overflow-wrap:anywhere]">
+                  <Link href={`/opportunities/${item.id}`} className="underline">
                     {item.title || item.asin}
                   </Link>
                   <span className="muted block text-xs">{item.asin}</span>
@@ -437,7 +441,7 @@ export function RankedTable({ items }: { items: OpportunityRow[] }) {
                     {doubtsText(item.doubts_by)}
                   </span>
                 </th>
-                <td className="whitespace-nowrap">
+                <td className="min-[360px]:whitespace-nowrap">
                   <span className="font-semibold">{item.score}</span>
                   <span className="muted block text-xs">{rangeText(item)}</span>
                 </td>
@@ -472,7 +476,9 @@ export function NotRankedTable({ items }: { items: OpportunityRow[] }) {
             <th scope="col" className="hidden text-right sm:table-cell">
               Price
             </th>
-            <th scope="col">State</th>
+            <th scope="col" className="hidden sm:table-cell">
+              State
+            </th>
             <th scope="col" className="hidden sm:table-cell">
               Why it is not ranked
             </th>
@@ -482,25 +488,27 @@ export function NotRankedTable({ items }: { items: OpportunityRow[] }) {
           {items.map((item) => (
             <Fragment key={item.id}>
               <tr className="border-t align-top" style={{ borderColor: "var(--border)" }}>
-                <th scope="row" className="max-w-xs">
-                  <Link href={`/opportunities/${item.id}`} className="underline break-words">
+                <th scope="row" className="max-w-xs [overflow-wrap:anywhere]">
+                  <Link href={`/opportunities/${item.id}`} className="underline">
                     {item.title || item.asin}
                   </Link>
                   <span className="muted block text-xs">{item.asin}</span>
                   {item.price && <span className="muted block text-xs sm:hidden">{dollars(item.price)}</span>}
                 </th>
                 <td className="hidden sm:table-cell">{dollars(item.price)}</td>
-                <td style={{ textAlign: "left" }}>
+                <td className="hidden sm:table-cell" style={{ textAlign: "left" }}>
                   <StatusBadge shown={OPPORTUNITY_STATUS[item.status]} />
                 </td>
                 <td className="hidden max-w-md sm:table-cell" style={{ textAlign: "left" }}>
                   {item.reason}
                 </td>
               </tr>
-              {/* On a narrow screen the reason has a row of its own, the width of the table. */}
+              {/* On a narrow screen the state and the reason share a row of their own, the width
+                  of the table, so one column is all there is to fit. */}
               <tr className="sm:hidden">
-                <td colSpan={2} className="pb-2" style={{ textAlign: "left" }}>
-                  {item.reason}
+                <td className="pb-2" style={{ textAlign: "left" }}>
+                  <StatusBadge shown={OPPORTUNITY_STATUS[item.status]} />
+                  <span className="mt-1 block">{item.reason}</span>
                 </td>
               </tr>
             </Fragment>

@@ -194,7 +194,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-6 print:p-0">
+      <main className="min-w-0 flex-1 p-4 sm:p-6 print:p-0">
         {creating || !membership ? (
           <CreateWorkspace
             onCreated={(id) => {

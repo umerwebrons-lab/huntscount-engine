@@ -210,16 +210,23 @@ test("rank what a mission finds, read why, and take the report away", async ({ p
   ).toBeVisible();
   await expect(steps.getByText("Look for reasons each result could be wrong", { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("ranked-run-light.png"), fullPage: true });
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
   // On a phone the cost limit stays on screen and the reason has the width of the table.
   // Neither table needs sideways scrolling: what a phone shows is all there is to read.
-  for (const table of [ranked, others])
-    expect(await table.evaluate((el) => el.parentElement!.scrollWidth <= el.parentElement!.clientWidth)).toBe(true);
+  // The narrowest phone is checked as well, so that wider letters on another system still fit.
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const [name, table] of [["ranked", ranked], ["not ranked", others]] as const)
+      expect(
+        await table.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth),
+        `pixels the ${name} table runs past a ${width}px screen`,
+      ).toBeLessThanOrEqual(0);
+  }
   await expect(ranked.getByRole("columnheader", { name: "Highest landed cost" })).toBeVisible();
   await expect(ranked.getByRole("columnheader", { name: "Price" })).toBeHidden();
   await expect(others.getByRole("columnheader", { name: "Why it is not ranked" })).toBeHidden();
-  await expect(others.getByRole("cell", { name: /^Not enough is known about demand/ })).toBeVisible();
+  await expect(others.getByRole("columnheader", { name: "State" })).toBeHidden();
+  await expect(others.getByRole("cell", { name: /^Needs more evidence Not enough is known about demand/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("ranked-run-dark-390.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.setViewportSize({ width: 1280, height: 720 });
