@@ -83,5 +83,7 @@ jobs:
           node-version: 24
       - run: pip install -r requirements.lock && pip install --no-deps -e . && alembic upgrade head
         working-directory: apps/api
+      # Storing data-source credentials needs an encryption key. A throwaway one is made for each run.
+      - run: echo "HS_SECRET_KEY=$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')" >> "$GITHUB_ENV"
       - run: npm ci && npx playwright install --with-deps chromium && npm run build && npm run e2e
         working-directory: apps/web
