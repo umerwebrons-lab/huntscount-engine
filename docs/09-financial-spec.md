@@ -35,10 +35,12 @@ Fee tables are entered from official Amazon pages by a platform admin with sourc
 
 With return rate r, resellable share s, processing fee h:
 
-- `referral_refund = Ref − min(admin_cap, admin_share × Ref)` (current inputs 5.00 and 0.20; verify against Amazon)
-- `ReturnLoss = r × (P − referral_refund + h + (1 − s) × L)`
+- `referral_refund = Ref − min(admin_cap, admin_share × Ref)` (inputs 5.00 and 0.20, confirmed on Amazon's refund administration fee page on 2026-12-23)
+- `ReturnLoss = r × (P − referral_refund + h − s × L)`
 
-Fulfilment fees already paid are not refunded.
+Fulfilment fees already paid are not refunded. A refund reverses the sale: the price goes back to the customer, part of the referral fee comes back, and a resellable unit returns to stock at its landed cost.
+
+**Correction (2026-12-23).** The planning draft had `+ (1 − s) × L` in place of `− s × L`. That counted the landed cost of every returned unit twice (once in L, once in the write-off) and overstated return cost by `r × L` per unit, 0.48 in the example below. Only the corrected form reconciles with the cash-flow model, where `cash + inventory + receivables − payables` equals accumulated contribution at every period; a property test enforces this. Units are gross units shipped.
 
 ## Profit levels
 
@@ -60,23 +62,24 @@ Illustrative inputs only; the duty rate and fees are not real quotes. Inputs are
 | Duty per unit (40% of 5.60) | 2.24 |
 | L | 9.68058 |
 | Referral | 4.4985 |
-| Return loss | 1.5615745 |
-| CM1 | 8.8293455 |
+| Return loss | 1.0775455 |
+| CM1 | 9.3133745 |
 | Ad | 3.5988 |
-| CM2 | 5.2305455 |
-| Margin after ads | 0.1744 |
-| Break-even TACoS | 0.2944 |
-| Unit ROI | 0.5403 |
-| Break-even units (F = 3000) | 574 |
+| CM2 | 5.7145745 |
+| Margin after ads | 0.1905 |
+| Break-even TACoS | 0.3105 |
+| Unit ROI | 0.5903 |
+| Break-even units (F = 3000) | 525 |
 
-This is the first test written in milestone 1.
+This is the first test in `apps/api/tests/test_finance.py`. The values follow the corrected returns formula.
 
 ## Cash flow
 
 Monthly (weekly optional) timeline: deposit at order, balance at shipment, freight at shipment, duty and fees at entry, inventory available after transit and check-in, sales with ramp curve, advertising, Amazon payout after a configurable delay and reserve, fixed costs, reorders when projected stock reaches the reorder point.
 
+- Sales are gross units; the resellable share of returns re-enters stock in the next period.
 - Initial capital: cash out before the first payout.
-- Peak capital: absolute value of the lowest cumulative cash.
+- Peak capital: absolute value of the lowest cumulative cash, taking each period's payments as leaving before its payouts arrive.
 - Working capital: inventory at cost + receivables from Amazon − payables to suppliers.
 - Capital recovery: first period where cumulative cash returns to zero or above; "not within horizon" otherwise.
 - Budget gate: peak capital under the **conservative** scenario must not exceed available capital minus a contingency (default 15%).
@@ -101,6 +104,16 @@ Monthly (weekly optional) timeline: deposit at order, balance at shipment, freig
 
 All defaults are editable. Sensitivity varies one driver at a time (tornado) and two drivers on a grid, and reports the value of each driver at which CM2 reaches zero.
 
+## Risk simulation
+
+Three scenarios show three points. The simulation draws every driver at once from a triangular distribution between its conservative and optimistic value, with the base case as the most likely point, and reports the spread of contribution, margin and period profit, the probability of a loss, the probability of missing a target margin and, with a cash-flow model, the probability that peak capital exceeds the budget. It is seeded: the same seed gives the same result. The distribution shape is an assumption, not an estimate of real-world likelihood, and the output says so.
+
+## Fee and tariff tables
+
+Tables are JSON validated by `finance/fees.py`: `fba_fulfilment` (ordered size tiers with their weight basis, rates by tier, product type, price band and weight, per-increment fees, an optional surcharge share), `referral` (categories with tiers applied to the whole price or to portions, and a minimum), `storage` (rate per cubic foot by storage class and calendar month, aged surcharges) and `tariff_set` (MPF and HMF rates, duty programmes). A lookup that finds no row raises; the fee is then shown as missing, never guessed.
+
+Draft tables transcribed from Amazon's pages on 2026-12-23 are in `apps/api/seeds/reference/`, with sources in [research](research/2026-12-23-free-sources.md). A draft is usable but flagged as an assumption until a workspace admin confirms it against its source.
+
 ## Validation rules
 
-Reject negative money, rates outside 0 to 1, Q < 1. Warn: price below total variable cost, tariff or fee table older than 30 days or past `effective_to`, missing dimensions, currency without FX date.
+Reject negative money, rates outside 0 to 1 (duty rates may reach 10, since antidumping duties exceed 100%), Q < 1, and numbers sent as JSON floats (money and rates are strings). Warn: price below total variable cost, tariff or fee table older than 30 days or past `effective_to`, missing dimensions, currency without FX date.
