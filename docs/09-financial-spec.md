@@ -112,7 +112,7 @@ Three scenarios show three points. The simulation draws every driver at once fro
 
 Tables are JSON validated by `finance/fees.py`: `fba_fulfilment` (ordered size tiers with their weight basis, rates by tier, product type, price band and weight, per-increment fees, an optional surcharge share), `referral` (categories with tiers applied to the whole price or to portions, and a minimum), `storage` (rate per cubic foot by storage class and calendar month, aged surcharges) and `tariff_set` (MPF and HMF rates, duty programmes). A lookup that finds no row raises; the fee is then shown as missing, never guessed.
 
-Draft tables transcribed from Amazon's pages on 2026-12-23 are in `apps/api/seeds/reference/`, with sources in [research](research/2026-12-23-free-sources.md). A draft is usable but flagged as an assumption until a workspace admin confirms it against its source.
+Draft tables transcribed from Amazon's pages on 2026-12-23 are in `apps/api/src/huntscout/modules/profitlab/templates/`, with sources in [research](research/2026-12-23-free-sources.md). A draft is usable but flagged as an assumption until a workspace admin confirms it against its source.
 
 ## Validation rules
 

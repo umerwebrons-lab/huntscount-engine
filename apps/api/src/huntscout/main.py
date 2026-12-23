@@ -9,6 +9,7 @@ from huntscout.core.db import assert_rls_enforced, get_engine
 from huntscout.core.errors import install_error_handlers
 from huntscout.modules.identity import dev_auth
 from huntscout.modules.identity.router import router as identity_router
+from huntscout.modules.profitlab.router import router as profitlab_router
 
 
 @asynccontextmanager
@@ -23,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Hunt Scout Engine API", lifespan=lifespan, docs_url=docs, redoc_url=None)
     install_error_handlers(app)
     app.include_router(identity_router)
+    app.include_router(profitlab_router)
     if settings.auth_mode == "dev":
         app.include_router(dev_auth.router)
 

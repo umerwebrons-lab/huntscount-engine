@@ -25,8 +25,7 @@ class Reorder(Model):
     safety_stock: Annotated[Number, Field(ge=0)] = ZERO
 
 
-class CashflowInput(Model):
-    calc: CalcInput
+class CashflowParams(Model):
     period: Literal["month", "week"] = "month"
     horizon: Annotated[int, Field(ge=1, le=104)] = 12
     # Steady-state demand per period, in gross units.
@@ -46,6 +45,10 @@ class CashflowInput(Model):
     reorder: Reorder = Reorder()
     available_capital: Money | None = None
     contingency_share: Rate = Decimal("0.15")
+
+
+class CashflowInput(CashflowParams):
+    calc: CalcInput
 
 
 @dataclass(frozen=True)

@@ -165,9 +165,14 @@ class CrossingOut(BaseModel):
     level: str
 
 
+# A price, an order's freight and a unit count are whole-cent figures; the rest is unit detail.
+_LEVEL_IN_CENTS = frozenset({"price_pct", "freight_pct", "volume_pct"})
+
+
 def crossing_out(crossing: Crossing) -> CrossingOut:
+    fmt = money2 if crossing.driver in _LEVEL_IN_CENTS else money4
     return CrossingOut(
-        driver=crossing.driver, delta=rate4(crossing.delta), level=money4(crossing.level)
+        driver=crossing.driver, delta=rate4(crossing.delta), level=fmt(crossing.level)
     )
 
 

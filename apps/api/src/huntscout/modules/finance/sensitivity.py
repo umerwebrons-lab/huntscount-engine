@@ -114,7 +114,9 @@ def crossings(inp: CalcInput) -> list[Crossing]:
         low, high = _bounds(inp, driver)
         at_low, at_high = value(low), value(high)
         if at_low == 0:
-            found.append(Crossing(driver, low, _level(inp, driver, low)))
+            # Selling nothing and earning nothing is not a break-even point.
+            if not by_profit:
+                found.append(Crossing(driver, low, _level(inp, driver, low)))
             continue
         if at_high == 0 or (at_low > 0) == (at_high > 0):
             if at_high == 0:

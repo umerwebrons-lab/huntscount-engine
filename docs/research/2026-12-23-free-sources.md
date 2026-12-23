@@ -73,7 +73,7 @@ Data Protection Policy, https://sellercentral.amazon.com/mws/static/policy?docum
 
 ## Amazon US fee schedules
 
-Read on Amazon-owned pages on 2026-12-23 (A) through the public help content at `https://sellercentral.amazon.com/help/hub/reference/external/<ID>` (`SC/<ID>` below). The fulfilment, referral and storage tables are transcribed into `apps/api/seeds/reference/` as **draft** tables that the workspace admin confirms against the source before use.
+Read on Amazon-owned pages on 2026-12-23 (A) through the public help content at `https://sellercentral.amazon.com/help/hub/reference/external/<ID>` (`SC/<ID>` below). The fulfilment, referral and storage tables are transcribed into `apps/api/src/huntscout/modules/profitlab/templates/` as **draft** tables that the workspace admin confirms against the source before use.
 
 - **Fulfilment fees:** `SC/GABBX6GZPA8MSZGW` and `SC/GPDC3KPYAGDTVDJP`. Peak rates apply 15 Oct 2026 to 14 Jan 2027; 2027 rates start 15 Jan 2027 (announced 5 Nov 2026).
 - **Size tiers and dimensional weight:** `SC/GG5KW835AHDJCH8W`, `SC/G53Z9EKF8VVZVH29`, `SC/GEVWP48HPBLEFJEY`. Dimensional weight is L × W × H ÷ 139, with a 2 in minimum width and height for bulky and oversize. Small standard and the heaviest tier use unit weight; other tiers use the greater of unit and dimensional weight.

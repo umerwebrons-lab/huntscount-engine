@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from fastapi.routing import APIRoute
 from sqlalchemy import create_engine, text
@@ -19,6 +21,28 @@ ORG_ROUTES: list[tuple[str, str, dict[str, str] | None]] = [
     ("POST", "/api/v1/invitations", {"email": "x@example.com", "role": "owner"}),
     ("DELETE", "/api/v1/invitations/{invitation_id}", None),
     ("GET", "/api/v1/audit-log", None),
+    ("POST", "/api/v1/finance/calculate", {}),
+    ("POST", "/api/v1/finance/scenarios", {}),
+    ("POST", "/api/v1/finance/sensitivity", {}),
+    ("POST", "/api/v1/finance/cashflow", {}),
+    ("POST", "/api/v1/finance/risk", {}),
+    ("POST", "/api/v1/finance/inventory", {}),
+    ("POST", "/api/v1/finance/fees", {}),
+    ("GET", "/api/v1/finance/reference", None),
+    ("GET", "/api/v1/reference-tables", None),
+    ("POST", "/api/v1/reference-tables", {}),
+    ("GET", "/api/v1/reference-tables/{table_id}", None),
+    ("PUT", "/api/v1/reference-tables/{table_id}", {}),
+    ("DELETE", "/api/v1/reference-tables/{table_id}", None),
+    ("POST", "/api/v1/reference-tables/{table_id}/verify", None),
+    ("POST", "/api/v1/reference-tables/{table_id}/retire", None),
+    ("GET", "/api/v1/reference-templates", None),
+    ("POST", "/api/v1/reference-templates/{slug}/import", None),
+    ("GET", "/api/v1/scenarios", None),
+    ("POST", "/api/v1/scenarios", {}),
+    ("GET", "/api/v1/scenarios/{scenario_id}", None),
+    ("PUT", "/api/v1/scenarios/{scenario_id}", {}),
+    ("DELETE", "/api/v1/scenarios/{scenario_id}", None),
 ]
 NOT_ORG_SCOPED = {
     "/api/v1/me",
@@ -51,7 +75,8 @@ def test_outsider_gets_404(client, register, method, path, body):
     alice, mallory = register("alice@example.com"), register("mallory@example.com")
     org_a = alice.create_org("A")
     mallory.create_org("M")
-    url = path.replace("{user_id}", alice.user_id()).replace("{invitation_id}", ANY_ID)
+    url = path.replace("{user_id}", alice.user_id()).replace("{slug}", "amazon-us-storage-2026")
+    url = re.sub(r"\{\w+\}", ANY_ID, url)
     response = client.request(method, url, json=body, headers=mallory.headers(org_a))
     assert response.status_code == 404, response.text
 
@@ -75,7 +100,14 @@ def test_database_enforces_isolation_without_application_filters(client, registe
     org_a = alice.create_org("A")
     engine = create_engine(APP_URL)
     assert_rls_enforced(engine)
-    tables = ("organizations", "memberships", "invitations", "audit_logs")
+    tables = (
+        "organizations",
+        "memberships",
+        "invitations",
+        "audit_logs",
+        "reference_tables",
+        "financial_scenarios",
+    )
     with engine.connect() as conn:
         for table in tables:
             assert conn.execute(text(f"select count(*) from {table}")).scalar_one() == 0

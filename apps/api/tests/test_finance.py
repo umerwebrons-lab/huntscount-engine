@@ -392,6 +392,9 @@ def test_break_even_levels_bring_contribution_to_zero():
     assert found["tacos_points"].level == pytest.approx(D("9.3133745") / D("29.99"), abs=D("1e-8"))
     assert found["volume_pct"].level == pytest.approx(D("500") / D("5.7145745"), abs=D("1e-6"))
     assert "volume_pct" not in {c.driver for c in sensitivity.crossings(golden())}
+    # With no fixed costs, profit is zero only at zero sales. That is not reported as a break-even.
+    no_fixed = golden(period={"units": "300"})
+    assert "volume_pct" not in {c.driver for c in sensitivity.crossings(no_fixed)}
     # A driver that cannot reach break-even inside its range is left out, not invented.
     cheap_freight = golden(shipment={"freight_insurance": "1"})
     assert "freight_pct" not in {c.driver for c in sensitivity.crossings(cheap_freight)}
