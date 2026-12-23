@@ -10,6 +10,8 @@ import { ErrorState, Loading } from "@/components/states";
 import { ApiError, api } from "@/lib/client";
 import { units, usd } from "@/lib/decimal";
 import { downloadReport, type OpportunityList } from "@/lib/opportunities";
+import { ruleLabels } from "@/lib/rules";
+import { useRuleSet } from "@/lib/use-rule-set";
 import {
   STATUS,
   STEP_STATUS,
@@ -222,6 +224,7 @@ export default function RunPage() {
   const { org, role } = useWorkspace();
   const orgId = org.id;
   const canEdit = role !== "viewer";
+  const labels = ruleLabels(useRuleSet(orgId));
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
 
@@ -567,7 +570,7 @@ export default function RunPage() {
             </h2>
             <table className="numbers mt-2 w-full text-sm">
               <tbody>
-                {constraintLines(run.constraints).map((line) => (
+                {constraintLines(run.constraints, labels).map((line) => (
                   <tr key={line.label}>
                     <th scope="row">{line.label}</th>
                     <td>{line.value}</td>

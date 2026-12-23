@@ -1,5 +1,7 @@
 /** What a run found, as the API returns it, and the words each state is shown with. */
 
+import type { Checked } from "@/lib/rules";
+
 type Tone = "good" | "warning" | "critical" | "neutral";
 type Shown = { label: string; mark: string; tone: Tone };
 
@@ -181,6 +183,8 @@ export type Detail = {
   plan: Plan;
   risk_tolerance: string;
   unknown_points: string;
+  /** The rule check. Absent on results from before rules were checked. */
+  compliance?: Checked | null;
   critique: {
     verdict: string | null;
     doubts: Doubt[];
@@ -222,6 +226,8 @@ export type ReportItem = {
   first_order_cost: string | null;
   findings: string[];
   doubts: { severity: string; text: string }[];
+  /** The kinds of product whose rules its name or category matched. */
+  rules?: string[];
   unknown: string[];
   reason: string | null;
 };

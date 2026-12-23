@@ -105,9 +105,17 @@ describe("the mission form", () => {
         return_rate: null,
         landed_cost_share: null,
         first_order_units: null,
+        allow_regulated: [],
       },
       limits: { provider_calls: 10 },
     });
+  });
+
+  it("sends the regulated kinds the mission allows, by rule", () => {
+    expect(missionBody(form({ allow: ["toy", "cosmetic"] })).constraints.allow_regulated).toEqual([
+      "toy",
+      "cosmetic",
+    ]);
   });
 
   it("sends planning figures as rates and the order size as a number", () => {
@@ -169,6 +177,14 @@ describe("showing a run", () => {
     expect(
       constraintLines({ capital_usd: "1", target_margin_after_ads: "0.2", risk_tolerance: "medium" }),
     ).toHaveLength(4);
+    // A regulated kind the mission allows is named by its rule's label; by its key until that loads.
+    const allowing = { capital_usd: "1", target_margin_after_ads: "0.2", allow_regulated: ["toy", "germ_claim"] };
+    expect(constraintLines(allowing, { toy: "Toys", germ_claim: "Products that claim to control germs" })[4]).toEqual({
+      label: "Regulated kinds allowed",
+      value: "Toys, Products that claim to control germs",
+    });
+    expect(constraintLines(allowing)[4].value).toBe("toy, germ claim");
+    expect(constraintLines({ ...allowing, allow_regulated: [] })).toHaveLength(4);
     expect(changeLines({ price_min: "20", price_max: null }, { price_min: "15.00", price_max: "37.50" })).toEqual([
       "Lowest price: $20.00 → $15.00",
       "Highest price: not set → $37.50",

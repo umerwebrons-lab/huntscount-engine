@@ -222,6 +222,8 @@ export type Estimate = {
     defaults: string[];
     profile: string;
     calibrated: boolean;
+    /** Regulated kinds that would be blocked, and how many products each holds back. */
+    blocked_kinds?: { key: string; label: string; count: number }[] | null;
   } | null;
 };
 
@@ -248,6 +250,8 @@ export type MissionForm = {
   /** The user's own guess at the landed cost, as a percentage of the price. */
   landedShare: string;
   risk: Risk;
+  /** Regulated kinds of product, by rule, that the mission may rank. */
+  allow: string[];
 };
 
 export const BLANK_MISSION: MissionForm = {
@@ -267,6 +271,7 @@ export const BLANK_MISSION: MissionForm = {
   firstOrderUnits: "",
   landedShare: "",
   risk: "medium",
+  allow: [],
 };
 
 export const RISKS: { key: Risk; label: string; detail: string }[] = [
@@ -369,6 +374,7 @@ export function missionBody(form: MissionForm) {
       return_rate: form.returnRate.trim() ? percentToRate(form.returnRate.trim()) : null,
       landed_cost_share: form.landedShare.trim() ? percentToRate(form.landedShare.trim()) : null,
       first_order_units: form.firstOrderUnits.trim() ? Number(form.firstOrderUnits) : null,
+      allow_regulated: form.allow,
     },
     limits,
   };
@@ -387,8 +393,14 @@ export function priceBand(low: unknown, high: unknown): string {
   return "Any price";
 }
 
-/** The constraints of a run in the order a person thinks of them. */
-export function constraintLines(constraints: Record<string, unknown>): Fact[] {
+/**
+ * The constraints of a run in the order a person thinks of them. `ruleLabels` names the
+ * regulated kinds a mission allows; without it a kind is shown by its key.
+ */
+export function constraintLines(
+  constraints: Record<string, unknown>,
+  ruleLabels: Record<string, string> = {},
+): Fact[] {
   const lines: Fact[] = [
     { label: "Capital available", value: dollars(constraints.capital_usd) },
     {
@@ -417,6 +429,12 @@ export function constraintLines(constraints: Record<string, unknown>): Fact[] {
     });
   const risk = RISKS.find((r) => r.key === text(constraints.risk_tolerance));
   if (risk && risk.key !== "medium") lines.push({ label: "Order of results", value: risk.label });
+  const allowed = list(constraints.allow_regulated);
+  if (allowed.length)
+    lines.push({
+      label: "Regulated kinds allowed",
+      value: allowed.map((key) => ruleLabels[key] ?? key.replaceAll("_", " ")).join(", "),
+    });
   return lines;
 }
 

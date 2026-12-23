@@ -21,6 +21,8 @@ import {
   type ReportItem,
 } from "@/lib/opportunities";
 import { constraintLines } from "@/lib/research";
+import { ruleLabels } from "@/lib/rules";
+import { useRuleSet } from "@/lib/use-rule-set";
 
 const moment = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeStyle: "short" });
 
@@ -83,6 +85,7 @@ function Result({ item, shared }: { item: ReportItem; shared: Set<string> }) {
 export default function ReportPage() {
   const { org } = useWorkspace();
   const orgId = org.id;
+  const labels = ruleLabels(useRuleSet(orgId));
   const { id } = useParams<{ id: string }>();
   const [report, setReport] = useState<Report | null>(null);
   const [failure, setFailure] = useState<ApiError | null>(null);
@@ -178,7 +181,7 @@ export default function ReportPage() {
         </h2>
         <table className="numbers w-full text-sm">
           <tbody>
-            {constraintLines(report.constraints).map((line) => (
+            {constraintLines(report.constraints, labels).map((line) => (
               <tr key={line.label}>
                 <th scope="row">{line.label}</th>
                 <td>{line.value}</td>

@@ -12,6 +12,7 @@ import {
   Metrics,
   ScoreMeter,
 } from "@/components/research/opportunity";
+import { CheckedRules } from "@/components/research/rules";
 import { StatusBadge } from "@/components/research/status";
 import { useWorkspace } from "@/components/shell";
 import { ErrorState, Loading } from "@/components/states";
@@ -197,8 +198,9 @@ export default function OpportunityPage() {
           </h2>
           <p>{found.reason}</p>
           <p className="muted text-sm">
-            A result is placed in the order only when enough of its score rests on evidence. What
-            would supply it is listed below.
+            {found.status === "blocked"
+              ? "A regulated kind of product is ranked only in a mission that allows it. The rule, and what its page says is needed, is under Product rules below."
+              : "A result is placed in the order only when enough of its score rests on evidence. What would supply it is listed below."}
           </p>
         </section>
       )}
@@ -308,6 +310,15 @@ export default function OpportunityPage() {
           )}
         </section>
       </div>
+
+      {detail.compliance && (
+        <section className="panel space-y-3" aria-labelledby="rules-heading">
+          <h2 id="rules-heading" className="font-semibold">
+            Product rules
+          </h2>
+          <CheckedRules checked={detail.compliance} />
+        </section>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="panel space-y-3" aria-labelledby="levers-heading">

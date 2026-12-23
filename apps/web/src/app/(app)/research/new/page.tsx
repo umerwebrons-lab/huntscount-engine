@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useWorkspace } from "@/components/shell";
 import { ApiError, api } from "@/lib/client";
 import { defaultsText } from "@/lib/opportunities";
+import { kindsText } from "@/lib/rules";
+import { useRuleSet } from "@/lib/use-rule-set";
 import {
   BLANK_MISSION,
   DEPTHS,
@@ -218,6 +220,14 @@ function EstimatePanel({ estimate, failure }: { estimate: Estimate | null; failu
           )}
         </p>
       ))}
+      {estimate.ranking?.blocked_kinds && estimate.ranking.blocked_kinds.length > 0 && (
+        <p className="text-sm">
+          <span aria-hidden="true">! </span>
+          {estimate.ranking.counts.blocked} of the products that fit would be blocked, being of a
+          regulated kind the mission does not allow: {kindsText(estimate.ranking.blocked_kinds)}.
+          Tick a kind under “Regulated kinds of product to allow” to rank its products.
+        </p>
+      )}
       {estimate.ranking && estimate.ranking.defaults.length > 0 && (
         <p className="muted text-sm">
           Defaults will be used for {defaultsText(estimate.ranking.defaults)}. Your own figures
@@ -240,6 +250,7 @@ export default function NewMission() {
   const router = useRouter();
   const [form, setForm] = useState<MissionForm>(BLANK_MISSION);
   const [categories, setCategories] = useState<string[]>([]);
+  const gated = (useRuleSet(orgId)?.rules ?? []).filter((rule) => rule.gate);
   const [tried, setTried] = useState(false);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [estimateFailure, setEstimateFailure] = useState("");
@@ -284,7 +295,7 @@ export default function NewMission() {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
-  function toggle(field: "include" | "exclude", name: string) {
+  function toggle(field: "include" | "exclude" | "allow", name: string) {
     setForm((current) => {
       const has = current[field].includes(name);
       return { ...current, [field]: has ? current[field].filter((n) => n !== name) : [...current[field], name] };
@@ -462,6 +473,33 @@ export default function NewMission() {
               ))}
             </div>
           </fieldset>
+
+          {gated.length > 0 && (
+            <fieldset>
+              <legend className="font-medium">Regulated kinds of product to allow</legend>
+              <p className="muted text-sm">
+                A product that looks like one of these is shown as blocked and is not ranked,
+                unless its kind is ticked here. Each needs something a regulator asks for, and
+                that is not in the sums.{" "}
+                <Link href="/product-rules" className="underline">
+                  What each rule covers
+                </Link>
+              </p>
+              <div className="mt-2 grid gap-1 sm:grid-cols-2">
+                {gated.map((rule) => (
+                  <label key={rule.key} className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={form.allow.includes(rule.key)}
+                      onChange={() => toggle("allow", rule.key)}
+                    />
+                    <span>{rule.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           {categories.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-2">

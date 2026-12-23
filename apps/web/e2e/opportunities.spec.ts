@@ -1,13 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { register, watchErrors } from "./helpers";
+import { HEADER, KITCHEN, daysAgo, seed } from "./market";
 
 const run = Date.now();
-const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
-const HEADER =
-  "ASIN,Product Name,Brand,Category,Price,Rating,Reviews,BSR,Monthly Sales,Monthly Revenue,Sellers,Weight,Length,Width,Height";
-const KITCHEN = "Kitchen & Dining";
 const NOW = [
   HEADER,
   `B0OPP00001,Garlic Press,Alpha,${KITCHEN},24.99,4.2,180,5200,900,22491.00,2,0.8,8,3,2`,
@@ -22,72 +19,6 @@ const NOW = [
 // Two earlier readings of the garlic press from the same tool: a history to measure.
 const EARLIER = [HEADER, `B0OPP00001,Garlic Press,Alpha,${KITCHEN},26.99,4.2,150,5600,800,,2,,,,`].join("\n");
 const EARLIEST = [HEADER, `B0OPP00001,Garlic Press,Alpha,${KITCHEN},25.99,4.1,120,6000,700,,2,,,,`].join("\n");
-const MAPPING = {
-  asin: "ASIN",
-  title: "Product Name",
-  brand: "Brand",
-  category: "Category",
-  price: "Price",
-  rating: "Rating",
-  review_count: "Reviews",
-  bsr: "BSR",
-  monthly_sales: "Monthly Sales",
-  monthly_revenue: "Monthly Revenue",
-  seller_count: "Sellers",
-  weight_lb: "Weight",
-  length_in: "Length",
-  width_in: "Width",
-  height_in: "Height",
-};
-
-// Fee tables small enough to work by hand, in force on any date. They are the test's own:
-// nothing here claims to be Amazon's rates.
-const TABLES = [
-  {
-    kind: "fba_fulfilment",
-    name: "Test fulfilment fees",
-    data: {
-      dimensional_divisor: "139",
-      size_tiers: [
-        {
-          key: "standard",
-          label: "Standard",
-          max_weight_lb: "20",
-          max_longest_in: "18",
-          max_median_in: "14",
-          max_shortest_in: "8",
-        },
-        { key: "bulky", label: "Bulky", max_weight_lb: "50", storage_class: "oversize" },
-      ],
-      rates: [
-        { size_tier: "standard", weight_max_lb: "1", fee: "4.00" },
-        { size_tier: "standard", weight_max_lb: "20", fee: "6.00" },
-        { size_tier: "bulky", fee: "16.00" },
-      ],
-    },
-  },
-  {
-    kind: "referral",
-    name: "Test referral fees",
-    data: {
-      categories: [
-        ["home_kitchen", "Home and Kitchen"],
-        ["everything_else", "Everything"],
-      ].map(([key, label]) => ({ key, label, tiers: [{ up_to: null, rate: "0.15" }], minimum: "0.30" })),
-    },
-  },
-  {
-    kind: "storage",
-    name: "Test storage fees",
-    data: {
-      rates: ["standard", "oversize"].map((storage_class) => ({
-        storage_class,
-        months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-        per_cubic_foot: "1.728",
-      })),
-    },
-  },
-];
 
 // The figures asserted here are worked by hand in the API's own tests: at $24.99, 8 x 3 x 2 in
 // and 0.8 lb, with these tables and the default plan, the garlic press may cost $8.81 to land.
@@ -103,49 +34,11 @@ test("rank what a mission finds, read why, and take the report away", async ({ p
   await page.getByRole("button", { name: "Create workspace" }).click();
   await expect(page.getByRole("heading", { name: "Ranked Goods" })).toBeVisible();
 
-  const sent = await page.evaluate(
-    async ({ tables, files, mapping }) => {
-      const headers = { "Content-Type": "application/json", "X-Org-Id": localStorage.getItem("hs-org") ?? "" };
-      const statuses: number[] = [];
-      for (const table of tables) {
-        const response = await fetch("/api/proxy/reference-tables", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            ...table,
-            version: "test",
-            effective_from: "2020-01-01",
-            source_url: "https://example.com/fees",
-          }),
-        });
-        statuses.push(response.status);
-      }
-      for (const file of files) {
-        const response = await fetch("/api/proxy/imports", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            filename: "products.csv",
-            content: file.content,
-            mapping,
-            source_label: "Tool export",
-            observed_on: file.on,
-          }),
-        });
-        statuses.push(response.status);
-      }
-      return statuses;
-    },
-    {
-      tables: TABLES,
-      files: [
-        { content: EARLIEST, on: daysAgo(100) },
-        { content: EARLIER, on: daysAgo(45) },
-        { content: NOW, on: daysAgo(0) },
-      ],
-      mapping: MAPPING,
-    },
-  );
+  const sent = await seed(page, [
+    { content: EARLIEST, on: daysAgo(100) },
+    { content: EARLIER, on: daysAgo(45) },
+    { content: NOW, on: daysAgo(0) },
+  ]);
   expect(sent).toEqual([201, 201, 201, 201, 201, 201]);
 
   await nav.getByRole("link", { name: "Research missions" }).click();
@@ -260,9 +153,9 @@ test("rank what a mission finds, read why, and take the report away", async ({ p
   );
   await expect(score.getByText(/Scores use the profile v1-uncalibrated/)).toBeVisible();
   const parts = page.getByRole("region", { name: "How the score is made up" });
-  // No supplier has quoted and nothing checks compliance yet: both are shown as unknown.
+  // No supplier has quoted, so sourcing is shown as unknown. The rules were checked.
   await expect(parts.getByRole("row", { name: /^Sourcing/ })).toContainText("Not known");
-  await expect(parts.getByRole("row", { name: /^Compliance/ })).toContainText("Not known");
+  await expect(parts.getByRole("row", { name: /^Compliance/ })).not.toContainText("Not known");
   await expect(parts.getByRole("row", { name: /^Demand/ })).not.toContainText("Not known");
   await parts.getByText("The figures behind each part").click();
   await expect(parts.getByRole("row", { name: /Best quote against the highest landed cost/ })).toContainText(
@@ -276,6 +169,20 @@ test("rank what a mission finds, read why, and take the report away", async ({ p
     ),
   ).toBeVisible();
   await expect(against.getByText("Caution", { exact: true }).first()).toBeVisible();
+  // A garlic press touches food: one rule, from the regulator's own page, and it does not block.
+  const rules = page.getByRole("region", { name: "Product rules" });
+  await expect(rules.getByText("1 of the 11 rules matched this product's name or category.")).toBeVisible();
+  const food = rules.getByRole("article").filter({ hasText: "Things that touch food" });
+  await expect(food.getByText("Counts in the score")).toBeVisible();
+  await expect(food.getByText("Matched by the word “garlic press” in its name.")).toBeVisible();
+  await expect(food.getByText(/The page that was read gives the scope only\./)).toBeVisible();
+  await expect(food.getByRole("link", { name: "Food Ingredients & Packaging" })).toHaveAttribute(
+    "href",
+    "https://www.fda.gov/food/food-ingredients-packaging",
+  );
+  await expect(
+    against.getByText(/^Rules for things that touch food may apply to it, and the page that was read/),
+  ).toBeVisible();
   const plan = page.getByRole("region", { name: "Your plan" });
   await expect(plan.getByRole("row", { name: /Units in a first order/ })).toContainText("500 (default)");
   await expect(plan.getByRole("row", { name: /Capital available/ })).toContainText("$15,000.00");
@@ -302,6 +209,8 @@ test("rank what a mission finds, read why, and take the report away", async ({ p
   await expect(page.getByRole("heading", { name: "Kitchen ranked" })).toBeVisible();
   await expect(page.getByText("Research report · Ranked Goods")).toBeVisible();
   await expect(page.getByRole("heading", { name: "What this report is not" })).toBeVisible();
+  await expect(page.getByText(/^Product rules are checked by comparing words in a product's name/)).toBeVisible();
+  await expect(page.getByText(/^The rule check has nothing on: batteries, mains power and radio;/)).toBeVisible();
   const asked = page.getByRole("region", { name: "What was asked" });
   await expect(asked.getByRole("row", { name: /Price band/ })).toContainText("$18.00 to $60.00");
   await expect(asked.getByRole("row", { name: /Units in a first order/ })).toContainText("500 (default)");

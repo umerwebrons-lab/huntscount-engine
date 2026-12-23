@@ -155,6 +155,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ["/watchlists", "Watchlists"],
             ["/profit-lab", "Profit Lab"],
             ["/product-checks", "Product checks"],
+            ["/product-rules", "Product rules"],
             ["/reference-data", "Reference data"],
             ["/data-sources", "Data sources"],
             ["/team", "Team"],
