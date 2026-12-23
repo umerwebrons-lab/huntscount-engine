@@ -390,7 +390,7 @@ class OpportunityList(BaseModel):
     items: list[OpportunityRow]
 
 
-def _profile(version: str) -> ProfileOut:
+def profile_of(version: str) -> ProfileOut:
     known = PROFILES.get(version)
     return ProfileOut(version=version, calibrated=bool(known and known.calibrated))
 
@@ -417,7 +417,7 @@ def _reason(opportunity: Opportunity) -> str | None:
     return "Too little of the score rests on evidence to place it in the order."
 
 
-def _row(opportunity: Opportunity) -> OpportunityRow:
+def row_of(opportunity: Opportunity) -> OpportunityRow:
     detail = opportunity.detail
     economics = detail.get("economics") or {}
     figures = detail.get("figures", {})
@@ -482,9 +482,9 @@ def list_for_run(actor: OrgActor, run_id: UUID) -> OpportunityList:
         .order_by(place, Opportunity.rank, Opportunity.score.desc(), Opportunity.asin)
     ).all()
     return OpportunityList(
-        profile=_profile(rows[0].profile) if rows else None,
+        profile=profile_of(rows[0].profile) if rows else None,
         counts=counts,
-        items=[_row(row) for row in rows],
+        items=[row_of(row) for row in rows],
     )
 
 
@@ -503,11 +503,11 @@ def get(actor: OrgActor, opportunity_id: UUID) -> OpportunityOut:
     if mission is None:
         raise not_found()
     return OpportunityOut(
-        **_row(opportunity).model_dump(),
+        **row_of(opportunity).model_dump(),
         mission_id=mission.id,
         mission_name=mission.name,
         run_attempt=run.attempt,
-        profile=_profile(opportunity.profile),
+        profile=profile_of(opportunity.profile),
         detail=opportunity.detail,
         evidence=evidence_of(actor, opportunity.id),
         created_at=opportunity.created_at.astimezone(UTC),

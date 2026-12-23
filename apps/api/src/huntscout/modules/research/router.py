@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 
 from huntscout.modules.identity.deps import OrgActor, require_role
 from huntscout.modules.identity.policy import Role
-from huntscout.modules.research import opportunities, schema, service
+from huntscout.modules.research import opportunities, report, schema, service
 
 router = APIRouter(prefix="/api/v1")
 
@@ -146,6 +146,26 @@ def get_opportunity(opportunity_id: UUID, actor: OrgActor = Viewer) -> opportuni
 )
 def get_evidence(opportunity_id: UUID, actor: OrgActor = Viewer) -> list[opportunities.EvidenceOut]:
     return opportunities.evidence_of(actor, opportunity_id)
+
+
+@router.get("/runs/{run_id}/report", response_model=report.ReportOut)
+def get_report(run_id: UUID, actor: OrgActor = Viewer) -> report.ReportOut:
+    """A finished run as one document: results, the case against each, and its limits."""
+    return report.build(actor, run_id)
+
+
+@router.get("/runs/{run_id}/report.csv", response_class=Response)
+def get_report_file(run_id: UUID, actor: OrgActor = Viewer) -> Response:
+    """The same results as a file for a spreadsheet, one row for each product."""
+    found = report.build(actor, run_id)
+    return Response(
+        content=report.as_csv(found),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{report.filename(found)}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.post("/runs/{run_id}/cancel", response_model=service.RunOut)
