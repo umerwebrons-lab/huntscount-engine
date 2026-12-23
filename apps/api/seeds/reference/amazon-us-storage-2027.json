@@ -1,0 +1,84 @@
+{
+ "kind": "storage",
+ "marketplace": "US",
+ "name": "Amazon US monthly storage fees (from 1 Feb 2027)",
+ "version": "2027",
+ "effective_from": "2027-02-01",
+ "effective_to": null,
+ "source_url": "https://sellercentral.amazon.com/help/hub/reference/external/GVZX6EAEL2KZ3SGA",
+ "note": "Transcribed on 2026-12-23 from the source page. Draft: check it against the source before confirming. Unified age-based fee. The aged rows are the amount above the base rate; from 366 days Amazon charges the greater of that and the base rate plus a per-unit amount. Clothing, shoes, bags, jewelry and watches pay 1.00 less at 181 to 270 days.",
+ "data": {
+  "rates": [
+   {
+    "storage_class": "standard",
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "per_cubic_foot": "0.78"
+   },
+   {
+    "storage_class": "standard",
+    "months": [
+     10,
+     11,
+     12
+    ],
+    "per_cubic_foot": "2.40"
+   },
+   {
+    "storage_class": "oversize",
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "per_cubic_foot": "0.56"
+   },
+   {
+    "storage_class": "oversize",
+    "months": [
+     10,
+     11,
+     12
+    ],
+    "per_cubic_foot": "1.40"
+   }
+  ],
+  "aged_surcharges": [
+   {
+    "min_days": 181,
+    "max_days": 270,
+    "per_cubic_foot": "2.00"
+   },
+   {
+    "min_days": 271,
+    "max_days": 365,
+    "per_cubic_foot": "5.90"
+   },
+   {
+    "min_days": 366,
+    "max_days": 455,
+    "per_cubic_foot": "6.90"
+   },
+   {
+    "min_days": 456,
+    "max_days": null,
+    "per_cubic_foot": "7.90"
+   }
+  ]
+ }
+}

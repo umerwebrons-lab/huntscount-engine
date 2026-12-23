@@ -1,0 +1,506 @@
+{
+ "kind": "referral",
+ "marketplace": "US",
+ "name": "Amazon US referral fees",
+ "version": "2026-12",
+ "effective_from": "2026-12-23",
+ "effective_to": null,
+ "source_url": "https://sellercentral.amazon.com/help/hub/reference/external/GTG4BAWSY39Z98Z3",
+ "note": "Transcribed on 2026-12-23 from the source page. Draft: check it against the source before confirming. The page states no effective dates; the start date here is the day it was read. The fee applies to the total sales price (item, delivery and gift wrap).",
+ "data": {
+  "categories": [
+   {
+    "key": "home_kitchen",
+    "label": "Home and Kitchen",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "tools_home_improvement",
+    "label": "Tools and Home Improvement",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "sports_outdoors",
+    "label": "Sports and Outdoors",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "toys_games",
+    "label": "Toys and Games",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "pet_products",
+    "label": "Pet Products",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "pet_veterinary_diets",
+    "label": "Pet Products: veterinary diets",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.22"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "office_products",
+    "label": "Office Products",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "lawn_garden",
+    "label": "Lawn and Garden (includes patio)",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "everything_else",
+    "label": "Everything Else",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "automotive_powersports",
+    "label": "Automotive and Powersports",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.12"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "beauty_health_personal_care",
+    "label": "Beauty, Health and Personal Care",
+    "tiers": [
+     {
+      "up_to": "10.00",
+      "rate": "0.08"
+     },
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "whole",
+    "minimum": "0.30"
+   },
+   {
+    "key": "baby_products",
+    "label": "Baby Products",
+    "tiers": [
+     {
+      "up_to": "10.00",
+      "rate": "0.08"
+     },
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "whole",
+    "minimum": "0.30"
+   },
+   {
+    "key": "clothing_accessories",
+    "label": "Clothing and Accessories",
+    "tiers": [
+     {
+      "up_to": "15.00",
+      "rate": "0.05"
+     },
+     {
+      "up_to": "20.00",
+      "rate": "0.10"
+     },
+     {
+      "up_to": null,
+      "rate": "0.17"
+     }
+    ],
+    "tier_basis": "whole",
+    "minimum": "0.30"
+   },
+   {
+    "key": "electronics_accessories",
+    "label": "Electronics Accessories",
+    "tiers": [
+     {
+      "up_to": "100.00",
+      "rate": "0.15"
+     },
+     {
+      "up_to": null,
+      "rate": "0.08"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "furniture",
+    "label": "Furniture",
+    "tiers": [
+     {
+      "up_to": "200.00",
+      "rate": "0.15"
+     },
+     {
+      "up_to": null,
+      "rate": "0.10"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "compact_appliances",
+    "label": "Compact Appliances",
+    "tiers": [
+     {
+      "up_to": "300.00",
+      "rate": "0.15"
+     },
+     {
+      "up_to": null,
+      "rate": "0.08"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "jewelry",
+    "label": "Jewelry",
+    "tiers": [
+     {
+      "up_to": "250.00",
+      "rate": "0.20"
+     },
+     {
+      "up_to": null,
+      "rate": "0.05"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "watches",
+    "label": "Watches",
+    "tiers": [
+     {
+      "up_to": "1500.00",
+      "rate": "0.16"
+     },
+     {
+      "up_to": null,
+      "rate": "0.03"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "printers_3d",
+    "label": "3D Printers",
+    "tiers": [
+     {
+      "up_to": "200.00",
+      "rate": "0.12"
+     },
+     {
+      "up_to": null,
+      "rate": "0.05"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "grocery_gourmet",
+    "label": "Grocery and Gourmet",
+    "tiers": [
+     {
+      "up_to": "15.00",
+      "rate": "0.08"
+     },
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "whole",
+    "minimum": "0"
+   },
+   {
+    "key": "business_industrial_scientific",
+    "label": "Business, Industrial, and Scientific",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.12"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "base_equipment_power_tools",
+    "label": "Base Equipment Power Tools",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.12"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "computers",
+    "label": "Computers",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.08"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "consumer_electronics",
+    "label": "Consumer Electronics",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.08"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "full_size_appliances",
+    "label": "Full-Size Appliances",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.08"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "backpacks_handbags_luggage",
+    "label": "Backpacks, Handbags and Luggage",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "eyewear",
+    "label": "Eyewear",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "footwear",
+    "label": "Footwear",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "mattresses",
+    "label": "Mattresses",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "musical_instruments_av",
+    "label": "Musical Instruments and AV Production",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "lawn_mowers_snow_throwers",
+    "label": "Lawn Mowers and Snow Throwers",
+    "tiers": [
+     {
+      "up_to": "500.00",
+      "rate": "0.15"
+     },
+     {
+      "up_to": null,
+      "rate": "0.08"
+     }
+    ],
+    "tier_basis": "whole",
+    "minimum": "0.30"
+   },
+   {
+    "key": "tires",
+    "label": "Tires",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.10"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   },
+   {
+    "key": "media",
+    "label": "Media",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0"
+   },
+   {
+    "key": "video_games_accessories",
+    "label": "Video Games and Gaming Accessories",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.15"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0"
+   },
+   {
+    "key": "video_game_consoles",
+    "label": "Video Game Consoles",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.08"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0"
+   },
+   {
+    "key": "gift_cards",
+    "label": "Gift Cards",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.20"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0"
+   },
+   {
+    "key": "amazon_device_accessories",
+    "label": "Amazon Device Accessories",
+    "tiers": [
+     {
+      "up_to": null,
+      "rate": "0.45"
+     }
+    ],
+    "tier_basis": "portion",
+    "minimum": "0.30"
+   }
+  ]
+ }
+}

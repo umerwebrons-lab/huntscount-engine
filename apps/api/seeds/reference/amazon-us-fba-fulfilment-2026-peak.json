@@ -1,0 +1,1365 @@
+{
+ "kind": "fba_fulfilment",
+ "marketplace": "US",
+ "name": "Amazon US FBA fulfilment fees, 2026 holiday peak",
+ "version": "2026-peak",
+ "effective_from": "2026-10-15",
+ "effective_to": "2027-01-14",
+ "source_url": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+ "note": "Transcribed on 2026-12-23 from the source page. Draft: check it against the source before confirming. Includes the 3.5% fuel and logistics surcharge in force since 2026-04-17; how Amazon rounds it is not stated. Overmax handling fee is not included.",
+ "data": {
+  "dimensional_divisor": "139",
+  "surcharge_rate": "0.035",
+  "size_tiers": [
+   {
+    "key": "small_standard",
+    "label": "Small standard",
+    "weight_basis": "unit",
+    "storage_class": "standard",
+    "max_weight_lb": "1",
+    "max_longest_in": "15",
+    "max_median_in": "12",
+    "max_shortest_in": "0.75"
+   },
+   {
+    "key": "large_standard",
+    "label": "Large standard",
+    "weight_basis": "greater_of_unit_and_dimensional",
+    "storage_class": "standard",
+    "max_weight_lb": "20",
+    "max_longest_in": "18",
+    "max_median_in": "14",
+    "max_shortest_in": "8"
+   },
+   {
+    "key": "small_bulky",
+    "label": "Small bulky",
+    "weight_basis": "greater_of_unit_and_dimensional",
+    "storage_class": "oversize",
+    "dimensional_min_side_in": "2",
+    "max_weight_lb": "50",
+    "max_longest_in": "37",
+    "max_median_in": "28",
+    "max_shortest_in": "20",
+    "max_length_girth_in": "130"
+   },
+   {
+    "key": "large_bulky",
+    "label": "Large bulky",
+    "weight_basis": "greater_of_unit_and_dimensional",
+    "storage_class": "oversize",
+    "dimensional_min_side_in": "2",
+    "max_weight_lb": "50",
+    "max_longest_in": "59",
+    "max_median_in": "33",
+    "max_shortest_in": "33",
+    "max_length_girth_in": "130"
+   },
+   {
+    "key": "extra_large_0_50",
+    "label": "Extra-large 0 to 50 lb",
+    "weight_basis": "greater_of_unit_and_dimensional",
+    "storage_class": "oversize",
+    "dimensional_min_side_in": "2",
+    "max_weight_lb": "50"
+   },
+   {
+    "key": "extra_large_50_70",
+    "label": "Extra-large 50+ to 70 lb",
+    "weight_basis": "greater_of_unit_and_dimensional",
+    "storage_class": "oversize",
+    "dimensional_min_side_in": "2",
+    "max_weight_lb": "70"
+   },
+   {
+    "key": "extra_large_70_150",
+    "label": "Extra-large 70+ to 150 lb",
+    "weight_basis": "greater_of_unit_and_dimensional",
+    "storage_class": "oversize",
+    "dimensional_min_side_in": "2",
+    "max_weight_lb": "150"
+   },
+   {
+    "key": "extra_large_150_plus",
+    "label": "Extra-large 150+ lb",
+    "weight_basis": "unit",
+    "storage_class": "oversize",
+    "dimensional_min_side_in": "2"
+   }
+  ],
+  "rates": [
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.125",
+    "fee": "2.62"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.125",
+    "fee": "3.51"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.125",
+    "fee": "3.77"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.25",
+    "fee": "2.68"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.25",
+    "fee": "3.61"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.25",
+    "fee": "3.87"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.375",
+    "fee": "2.76"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.375",
+    "fee": "3.65"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.375",
+    "fee": "3.91"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.5",
+    "fee": "2.86"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.5",
+    "fee": "3.74"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.5",
+    "fee": "4.00"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.625",
+    "fee": "2.98"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.625",
+    "fee": "3.89"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.625",
+    "fee": "4.15"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.75",
+    "fee": "3.03"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.75",
+    "fee": "3.99"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.75",
+    "fee": "4.25"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.875",
+    "fee": "3.14"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.875",
+    "fee": "4.13"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.875",
+    "fee": "4.39"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "1.0",
+    "fee": "3.17"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1.0",
+    "fee": "4.18"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "1.0",
+    "fee": "4.44"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.25",
+    "fee": "3.15"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.25",
+    "fee": "3.97"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.25",
+    "fee": "4.23"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.5",
+    "fee": "3.39"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.5",
+    "fee": "4.21"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.5",
+    "fee": "4.47"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "0.75",
+    "fee": "3.66"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.75",
+    "fee": "4.48"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "0.75",
+    "fee": "4.74"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "1",
+    "fee": "4.07"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1",
+    "fee": "4.89"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "1",
+    "fee": "5.15"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "1.25",
+    "fee": "4.52"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1.25",
+    "fee": "5.34"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "1.25",
+    "fee": "5.60"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "1.5",
+    "fee": "4.91"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1.5",
+    "fee": "5.73"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "1.5",
+    "fee": "5.99"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "1.75",
+    "fee": "5.07"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1.75",
+    "fee": "5.89"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "1.75",
+    "fee": "6.15"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "2",
+    "fee": "5.33"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "2",
+    "fee": "6.15"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "2",
+    "fee": "6.41"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "2.25",
+    "fee": "5.47"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "2.25",
+    "fee": "6.29"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "2.25",
+    "fee": "6.55"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "2.5",
+    "fee": "5.67"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "2.5",
+    "fee": "6.49"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "2.5",
+    "fee": "6.75"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "2.75",
+    "fee": "5.84"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "2.75",
+    "fee": "6.66"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "2.75",
+    "fee": "6.92"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "weight_max_lb": "3",
+    "fee": "6.26"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "3",
+    "fee": "7.08"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "weight_max_lb": "3",
+    "fee": "7.34"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_below": "10",
+    "fee": "6.69",
+    "increment_fee": "0.08",
+    "increment_lb": "0.25",
+    "increment_above_lb": "3"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "7.51",
+    "increment_fee": "0.08",
+    "increment_lb": "0.25",
+    "increment_above_lb": "3"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "standard",
+    "price_above": "50",
+    "fee": "7.77",
+    "increment_fee": "0.08",
+    "increment_lb": "0.25",
+    "increment_above_lb": "3"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.125",
+    "fee": "2.85"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.125",
+    "fee": "3.74"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.125",
+    "fee": "4.00"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.25",
+    "fee": "2.87"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.25",
+    "fee": "3.77"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.25",
+    "fee": "4.03"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.375",
+    "fee": "2.93"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.375",
+    "fee": "3.84"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.375",
+    "fee": "4.10"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.5",
+    "fee": "3.06"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.5",
+    "fee": "3.94"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.5",
+    "fee": "4.20"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.625",
+    "fee": "3.27"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.625",
+    "fee": "4.18"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.625",
+    "fee": "4.44"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.75",
+    "fee": "3.37"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.75",
+    "fee": "4.36"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.75",
+    "fee": "4.62"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.875",
+    "fee": "3.49"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.875",
+    "fee": "4.49"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.875",
+    "fee": "4.75"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "1.0",
+    "fee": "3.59"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1.0",
+    "fee": "4.54"
+   },
+   {
+    "size_tier": "small_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "1.0",
+    "fee": "4.80"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.25",
+    "fee": "3.79"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.25",
+    "fee": "4.61"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.25",
+    "fee": "4.87"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.5",
+    "fee": "4.00"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.5",
+    "fee": "4.82"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.5",
+    "fee": "5.08"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "0.75",
+    "fee": "4.23"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "0.75",
+    "fee": "5.05"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "0.75",
+    "fee": "5.31"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "1",
+    "fee": "4.69"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1",
+    "fee": "5.51"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "1",
+    "fee": "5.77"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "1.25",
+    "fee": "5.42"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1.25",
+    "fee": "6.24"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "1.25",
+    "fee": "6.50"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "1.5",
+    "fee": "5.59"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1.5",
+    "fee": "6.41"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "1.5",
+    "fee": "6.67"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "1.75",
+    "fee": "5.71"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "1.75",
+    "fee": "6.53"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "1.75",
+    "fee": "6.79"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "2",
+    "fee": "5.82"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "2",
+    "fee": "6.64"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "2",
+    "fee": "6.90"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "2.25",
+    "fee": "6.22"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "2.25",
+    "fee": "7.04"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "2.25",
+    "fee": "7.30"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "2.5",
+    "fee": "6.34"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "2.5",
+    "fee": "7.16"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "2.5",
+    "fee": "7.42"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "2.75",
+    "fee": "6.41"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "2.75",
+    "fee": "7.23"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "2.75",
+    "fee": "7.49"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "weight_max_lb": "3",
+    "fee": "6.54"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "weight_max_lb": "3",
+    "fee": "7.36"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "weight_max_lb": "3",
+    "fee": "7.62"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_below": "10",
+    "fee": "6.82",
+    "increment_fee": "0.16",
+    "increment_lb": "0.5",
+    "increment_above_lb": "3"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "7.64",
+    "increment_fee": "0.16",
+    "increment_lb": "0.5",
+    "increment_above_lb": "3"
+   },
+   {
+    "size_tier": "large_standard",
+    "product_type": "apparel",
+    "price_above": "50",
+    "fee": "7.90",
+    "increment_fee": "0.16",
+    "increment_lb": "0.5",
+    "increment_above_lb": "3"
+   },
+   {
+    "size_tier": "small_bulky",
+    "product_type": "standard",
+    "price_below": "10",
+    "fee": "7.82",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "small_bulky",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "8.59",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "small_bulky",
+    "product_type": "standard",
+    "price_above": "50",
+    "fee": "8.59",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "large_bulky",
+    "product_type": "standard",
+    "price_below": "10",
+    "fee": "9.62",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "large_bulky",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "10.39",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "large_bulky",
+    "product_type": "standard",
+    "price_above": "50",
+    "fee": "10.39",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "extra_large_0_50",
+    "product_type": "standard",
+    "price_below": "10",
+    "fee": "28.29",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "extra_large_0_50",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "29.06",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "extra_large_0_50",
+    "product_type": "standard",
+    "price_above": "50",
+    "fee": "29.06",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "extra_large_50_70",
+    "product_type": "standard",
+    "price_below": "10",
+    "fee": "39.36",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "51"
+   },
+   {
+    "size_tier": "extra_large_50_70",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "40.13",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "51"
+   },
+   {
+    "size_tier": "extra_large_50_70",
+    "product_type": "standard",
+    "price_above": "50",
+    "fee": "40.13",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "51"
+   },
+   {
+    "size_tier": "extra_large_70_150",
+    "product_type": "standard",
+    "price_below": "10",
+    "fee": "54.97",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "71"
+   },
+   {
+    "size_tier": "extra_large_70_150",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "55.74",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "71"
+   },
+   {
+    "size_tier": "extra_large_70_150",
+    "product_type": "standard",
+    "price_above": "50",
+    "fee": "55.74",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "71"
+   },
+   {
+    "size_tier": "extra_large_150_plus",
+    "product_type": "standard",
+    "price_below": "10",
+    "fee": "202.69",
+    "increment_fee": "0.19",
+    "increment_lb": "1",
+    "increment_above_lb": "151"
+   },
+   {
+    "size_tier": "extra_large_150_plus",
+    "product_type": "standard",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "203.46",
+    "increment_fee": "0.19",
+    "increment_lb": "1",
+    "increment_above_lb": "151"
+   },
+   {
+    "size_tier": "extra_large_150_plus",
+    "product_type": "standard",
+    "price_above": "50",
+    "fee": "203.46",
+    "increment_fee": "0.19",
+    "increment_lb": "1",
+    "increment_above_lb": "151"
+   },
+   {
+    "size_tier": "small_bulky",
+    "product_type": "apparel",
+    "price_below": "10",
+    "fee": "7.82",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "small_bulky",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "8.59",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "small_bulky",
+    "product_type": "apparel",
+    "price_above": "50",
+    "fee": "8.59",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "large_bulky",
+    "product_type": "apparel",
+    "price_below": "10",
+    "fee": "9.62",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "large_bulky",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "10.39",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "large_bulky",
+    "product_type": "apparel",
+    "price_above": "50",
+    "fee": "10.39",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "extra_large_0_50",
+    "product_type": "apparel",
+    "price_below": "10",
+    "fee": "28.29",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "extra_large_0_50",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "29.06",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "extra_large_0_50",
+    "product_type": "apparel",
+    "price_above": "50",
+    "fee": "29.06",
+    "increment_fee": "0.38",
+    "increment_lb": "1",
+    "increment_above_lb": "1"
+   },
+   {
+    "size_tier": "extra_large_50_70",
+    "product_type": "apparel",
+    "price_below": "10",
+    "fee": "39.36",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "51"
+   },
+   {
+    "size_tier": "extra_large_50_70",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "40.13",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "51"
+   },
+   {
+    "size_tier": "extra_large_50_70",
+    "product_type": "apparel",
+    "price_above": "50",
+    "fee": "40.13",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "51"
+   },
+   {
+    "size_tier": "extra_large_70_150",
+    "product_type": "apparel",
+    "price_below": "10",
+    "fee": "54.97",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "71"
+   },
+   {
+    "size_tier": "extra_large_70_150",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "55.74",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "71"
+   },
+   {
+    "size_tier": "extra_large_70_150",
+    "product_type": "apparel",
+    "price_above": "50",
+    "fee": "55.74",
+    "increment_fee": "0.75",
+    "increment_lb": "1",
+    "increment_above_lb": "71"
+   },
+   {
+    "size_tier": "extra_large_150_plus",
+    "product_type": "apparel",
+    "price_below": "10",
+    "fee": "202.69",
+    "increment_fee": "0.19",
+    "increment_lb": "1",
+    "increment_above_lb": "151"
+   },
+   {
+    "size_tier": "extra_large_150_plus",
+    "product_type": "apparel",
+    "price_from": "10",
+    "price_up_to": "50",
+    "fee": "203.46",
+    "increment_fee": "0.19",
+    "increment_lb": "1",
+    "increment_above_lb": "151"
+   },
+   {
+    "size_tier": "extra_large_150_plus",
+    "product_type": "apparel",
+    "price_above": "50",
+    "fee": "203.46",
+    "increment_fee": "0.19",
+    "increment_lb": "1",
+    "increment_above_lb": "151"
+   }
+  ]
+ }
+}

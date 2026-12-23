@@ -1,0 +1,104 @@
+{
+ "kind": "storage",
+ "marketplace": "US",
+ "name": "Amazon US monthly storage fees (to 31 Jan 2027)",
+ "version": "2026",
+ "effective_from": "2026-12-23",
+ "effective_to": "2027-01-31",
+ "source_url": "https://sellercentral.amazon.com/help/hub/reference/external/G3EDYEF6KUCFQTNM",
+ "note": "Transcribed on 2026-12-23 from the source page. Draft: check it against the source before confirming. The page states no start date; the start date here is the day it was read. Aged inventory surcharges are per cubic foot; from 366 days Amazon charges the greater of the rate and a per-unit amount. The storage utilization surcharge is not included.",
+ "data": {
+  "rates": [
+   {
+    "storage_class": "standard",
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "per_cubic_foot": "0.78"
+   },
+   {
+    "storage_class": "standard",
+    "months": [
+     10,
+     11,
+     12
+    ],
+    "per_cubic_foot": "2.40"
+   },
+   {
+    "storage_class": "oversize",
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "per_cubic_foot": "0.56"
+   },
+   {
+    "storage_class": "oversize",
+    "months": [
+     10,
+     11,
+     12
+    ],
+    "per_cubic_foot": "1.40"
+   }
+  ],
+  "aged_surcharges": [
+   {
+    "min_days": 181,
+    "max_days": 210,
+    "per_cubic_foot": "0.50"
+   },
+   {
+    "min_days": 211,
+    "max_days": 240,
+    "per_cubic_foot": "1.00"
+   },
+   {
+    "min_days": 241,
+    "max_days": 270,
+    "per_cubic_foot": "1.50"
+   },
+   {
+    "min_days": 271,
+    "max_days": 300,
+    "per_cubic_foot": "5.45"
+   },
+   {
+    "min_days": 301,
+    "max_days": 330,
+    "per_cubic_foot": "5.70"
+   },
+   {
+    "min_days": 331,
+    "max_days": 365,
+    "per_cubic_foot": "5.90"
+   },
+   {
+    "min_days": 366,
+    "max_days": 455,
+    "per_cubic_foot": "6.90"
+   },
+   {
+    "min_days": 456,
+    "max_days": null,
+    "per_cubic_foot": "7.90"
+   }
+  ]
+ }
+}
