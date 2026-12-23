@@ -75,14 +75,15 @@ Each result stores metric values, curve outputs, weights, gates, evidence IDs an
 
 | Design above | Built | Why |
 |---|---|---|
-| Six hard gates | One: no landed cost leaves the margin wanted (`excluded`). The `blocked` outcome exists in the engine and nothing raises it yet | Capital is a limit on the cost of a first order, not a gate: there is no quote or order quantity to test. Compliance rules are not built |
+| Six hard gates | Two: no landed cost leaves the margin wanted (`excluded`); the product matches a regulated kind the mission has not allowed (`blocked`) | Capital is a limit on the cost of a first order, not a gate: there is no quote or order quantity to test. There is no IP check to raise a flag |
+| A user action with a written reason records accepted risk; some categories cannot be overridden | The mission allows a regulated kind for all its products (`allow_regulated`). No per-result acceptance, no written reason, no kind that cannot be allowed | The opt-in the gate table asks for is built; accepting risk on one result waits until there is somewhere to keep the reason |
 | Profitability from margin after ads, unit ROI, CM2 | The highest landed cost as a share of the price (0.6) and the profit a unit at that cost (0.4) | Margin and ROI need a product cost nobody has. See [milestone 4](milestones/m4.md) |
 | Demand from niche units, trend, keywords | Units a month on the listing (0.7), change over 90 days (0.3) | Listings are not grouped into niches; no keyword data |
 | Competition from top sellers' median reviews, concentration, Amazon as seller, new entrants | Reviews on the listing (0.45), revenue a month for each review (0.35), the largest brand's share of the catalog's category (0.20) | The catalog is what the owner loaded, not a ranked list of sellers |
 | Differentiation from complaints, rating gap, whitespace | Star rating alone | No review text is read |
 | Sourcing from quotes, MOQ, lead time, suppliers | Best quote against the highest landed cost. Unknown for every result until quotes exist | Milestone 5 |
 | Stability from volatility, seasonality, history length | How much the price moves (0.5) and the sales rank moves (0.5), from at least three readings over 30 days | Seasonality needs a year of readings |
-| Compliance from certification burden, recalls, IP flags | Rules the product falls under (0.7), recalls in five years (0.3). Unknown for every result: not built | Next part of milestone 4 |
+| Compliance from certification burden, recalls, IP flags | The number of rules the product's name and category match (0.7): none 85, one 60, two 40, four 10, six 0. Our estimate, one source, does not age. Unknown when the product points at something the rule set has no rule for. Recalls in five years (0.3): not counted yet | The rules are eleven, written from regulators' pages ([milestone 4](milestones/m4.md#product-rules)). A count that leaves out unread rules would be short, so none is given |
 | Capital from peak capital, recovery time, turnover | A first order as a share of the capital | The cash timeline needs a product cost |
 | Freshness half-lives: price and rank 14, quotes 45, tariffs 30 | 14 days for the cost limit, profit, volatility and capital; 45 for quotes; 30 otherwise; rules do not age | |
 | Rank by `score × (0.7 + 0.3 × confidence)` | `score × (1 − s + s × confidence)`, with `s` 0.5, 0.3 or 0.15 for a risk tolerance of low, medium or high | The mission's risk tolerance needed an effect. Medium is the design's formula |

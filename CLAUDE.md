@@ -1,6 +1,6 @@
 # Hunt Scout Engine AI
 
-Amazon US private-label research SaaS. Current phase: **first part of milestone 4 built** (`docs/milestones/m4.md`): research missions run as durable background work (PostgreSQL queue, limits, cancel, resume, retry, questions that need an answer, live events), screen the catalog, then score what fits (the highest landed cost, eight dimensions, range and confidence), argue against each result, and write a report. All by fixed rules: no model. Open in milestone 4: compliance rules and their gate. The scoring profile is uncalibrated judgement: never describe a score as validated. The Amazon adapter has never made a real call (no credentials): never describe it, or a mission step that uses it, as working or verified.
+Amazon US private-label research SaaS. Current phase: **milestone 4 built, except recalls and public interest as mission evidence** (`docs/milestones/m4.md`): research missions run as durable background work (PostgreSQL queue, limits, cancel, resume, retry, questions that need an answer, live events), screen the catalog, then score what fits (the highest landed cost, eight dimensions, range and confidence), argue against each result, and write a report. Each product's name and category are matched against a versioned rule set (`modules/compliance`), and a regulated kind is blocked unless the mission allows it. All by fixed rules: no model. Open in milestone 4: recalls and public interest as evidence in a mission. The rule check is word matching, not a compliance review: never describe a product as cleared or compliant. The scoring profile is uncalibrated judgement: never describe a score as validated. The Amazon adapter has never made a real call (no credentials): never describe it, or a mission step that uses it, as working or verified.
 
 Owner decision 2026-12-23: **free resources only** (details in `docs/00-overview-assumptions-risks.md`). Paid data providers, paid model APIs, Redis, Celery and billing are optional extras, never requirements.
 
@@ -11,6 +11,7 @@ Start with `docs/00-overview-assumptions-risks.md`, then read only the document 
 - Never fabricate research results, quotes, test results, integration status or production readiness.
 - A provider is `verified_live` only after a real call from that workspace; otherwise `unverified`, `failing`, `awaiting_credentials`, `manual_import`, `planned` or `disabled`.
 - Verify official docs and licence terms before building a connector; update `docs/03-data-providers.md`.
+- A product rule is written only from the regulator's own page, read first, with the page and the date kept in the rule. A page that cannot be read gives a gap, never a rule from memory. A changed rule is a new rule-set version.
 - No scraping that bypasses platform restrictions. No automated access to Amazon websites.
 - Money uses `Decimal` and `numeric`; API money is a string. Models never compute money.
 - Every material finding has source, timestamp, data class and confidence. Missing stays missing.

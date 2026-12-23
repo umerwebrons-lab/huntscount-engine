@@ -46,7 +46,11 @@ Browser ↔ API; API ↔ database; workers ↔ external providers and models; **
 - Evidence cannot be updated by the application role. A step that is done again removes its own rows and writes new ones.
 - A finding that cites evidence which does not exist is removed before it is stored as checked, and counted. Any future model output must pass the same check (T5).
 - The report file's name is built by the server. The web proxy forwards `Content-Disposition` and passes the bytes through unchanged; it still refuses any path segment that contains a dot.
-- Scores are labelled uncalibrated wherever they appear, and the report opens with what it is not: no supplier was asked, no compliance or IP check was made, sales are estimates.
+- Scores are labelled uncalibrated wherever they appear, and the report opens with what it is not: no supplier was asked, sales are estimates, and the rule check is words against a short list of rules.
+- **Product rules.** The risk is a reader taking the check for a clearance. Every surface that shows it says a product that is not flagged is not cleared, and lists what the rule set has no rule for. A rule states only what the regulator's page said on the day it was read, and carries the page and the date; a page that could not be read has no rule.
+- Product names and categories are untrusted text. They are compared with fixed word patterns built from the rule set's own words (escaped, no nesting or backtracking), on text already cut to length. The word that matched is a word of the rule set, never text from the product.
+- A rule's link comes from the rule set in code, and the web app renders it only when it is a plain `https` address, with `rel="noreferrer noopener"`.
+- The kinds a mission allows are validated against the rule set: only a rule that blocks can be named.
 
 ## Privacy and data rights
 
