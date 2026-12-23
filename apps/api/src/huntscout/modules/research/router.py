@@ -154,7 +154,7 @@ def get_report(run_id: UUID, actor: OrgActor = Viewer) -> report.ReportOut:
     return report.build(actor, run_id)
 
 
-@router.get("/runs/{run_id}/report.csv", response_class=Response)
+@router.get("/runs/{run_id}/report/csv", response_class=Response)
 def get_report_file(run_id: UUID, actor: OrgActor = Viewer) -> Response:
     """The same results as a file for a spreadsheet, one row for each product."""
     found = report.build(actor, run_id)

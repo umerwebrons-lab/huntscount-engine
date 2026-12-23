@@ -138,7 +138,7 @@ def test_a_finished_run_has_a_report_with_its_results_and_its_limits(market):  #
 def test_a_report_waits_for_a_run_that_finished_with_results(market):  # noqa: F811
     client, org, _, researcher, viewer = market
     _, run_id = start(client, researcher, org)
-    for suffix in ("", ".csv"):
+    for suffix in ("", "/csv"):
         early = read(client, viewer, org, run_id, suffix)
         assert (early.status_code, early.json()["code"]) == (409, "report_not_ready")
         assert client.get(f"{API}/runs/{run_id}/report{suffix}").status_code == 401
@@ -164,7 +164,7 @@ def test_a_run_with_nothing_to_score_still_has_a_report(team):  # noqa: F811
     assert found["counts"] == dict.fromkeys(COUNTS, 0)
     assert found["run"]["summary"] == "No product in your catalog fits these constraints."
     assert len(found["limits"]) == 5
-    file = read(client, viewer, org, run["id"], ".csv")
+    file = read(client, viewer, org, run["id"], "/csv")
     assert file.status_code == 200
     assert list(csv.reader(io.StringIO(file.text.lstrip("\ufeff")))) == [list(report.COLUMNS)]
 
@@ -180,7 +180,7 @@ def test_the_spreadsheet_file_has_one_row_a_product_and_never_a_formula(team):  
     load(client, researcher, org, NOW + hostile)
     run = finished(client, researcher, org)
 
-    response = read(client, viewer, org, run["id"], ".csv")
+    response = read(client, viewer, org, run["id"], "/csv")
     assert response.status_code == 200, response.text
     assert response.headers["content-type"] == "text/csv; charset=utf-8"
     assert response.headers["cache-control"] == "no-store"
