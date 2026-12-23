@@ -108,6 +108,8 @@ def _economics(a: Analysed) -> dict[str, Any] | None:
 
 
 def _dimensions(a: Analysed) -> list[dict[str, Any]]:
+    profile = PROFILES[a.result.profile]
+    labels = {m.key: m.label for d in profile.dimensions for m in d.metrics}
     return [
         {
             "key": d.key,
@@ -118,6 +120,7 @@ def _dimensions(a: Analysed) -> list[dict[str, Any]]:
             "contribution": str(d.contribution),
             "completeness": str(d.completeness),
             "missing": list(d.missing),
+            "missing_labels": [labels.get(key, key) for key in d.missing],
             "metrics": [
                 {
                     "key": m.key,
@@ -355,6 +358,8 @@ class OpportunityRow(BaseModel):
     # For a result that is not ranked: why.
     reason: str | None
     doubts: int | None
+    # The same doubts by how much each one matters: serious, caution, note.
+    doubts_by: dict[str, int] | None
 
 
 class EvidenceOut(BaseModel):
@@ -431,6 +436,12 @@ def row_of(opportunity: Opportunity) -> OpportunityRow:
         None,
     )
     doubts = detail.get("critique")
+    by: dict[str, int] | None = None
+    if doubts is not None:
+        by = {"serious": 0, "caution": 0, "note": 0}
+        for doubt in doubts.get("doubts", []):
+            severity = str(doubt.get("severity", ""))
+            by[severity if severity in by else "note"] += 1
     return OpportunityRow(
         id=opportunity.id,
         run_id=opportunity.run_id,
@@ -455,6 +466,7 @@ def row_of(opportunity: Opportunity) -> OpportunityRow:
         review_count=figures.get("review_count"),
         reason=_reason(opportunity),
         doubts=None if doubts is None else len(doubts.get("doubts", [])),
+        doubts_by=by,
     )
 
 

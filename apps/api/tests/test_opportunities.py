@@ -261,6 +261,11 @@ def test_a_mission_ranks_what_has_evidence_and_says_why_the_rest_is_not(market):
         assert item["band"] in ("high", "medium", "low") and item["confidence"] is not None
         assert item["verdict"] == "holds" and item["reason"] is None
         assert item["ceiling"] is not None and item["doubts"] > 0
+        # A result that holds up has nothing serious against it and fewer than three cautions.
+        by = item["doubts_by"]
+        assert sorted(by) == ["caution", "note", "serious"]
+        assert sum(by.values()) == item["doubts"]
+        assert by["serious"] == 0 and by["caution"] < 3
 
     # The garlic press alone has a history, so more of its score is known: demand, profit,
     # competition, rating, stability and capital carry 0.83 of the weight; without a
@@ -434,6 +439,11 @@ def test_everything_said_cites_evidence_that_exists(market):
                 assert found_metric["evidence"] and set(found_metric["evidence"]) <= known
         for doubt in detail["critique"]["doubts"]:
             assert set(doubt["evidence"]) <= known
+        # The list counts the same doubts the result itself shows, by how much they matter.
+        severities = [doubt["severity"] for doubt in detail["critique"]["doubts"]]
+        assert item["doubts_by"] == {
+            name: severities.count(name) for name in ("serious", "caution", "note")
+        }
         assert detail["critique"]["findings_dropped"] == 0
         listed = client.get(
             f"{API}/opportunities/{item['id']}/evidence", headers=viewer.headers(org)
@@ -526,6 +536,9 @@ def test_history_gives_a_trend_and_steadiness_and_other_tools_are_not_compared(m
     missing = {d["key"]: d["missing"] for d in whisk["detail"]["dimensions"]}
     assert missing["demand"] == ["demand_trend"]
     assert missing["stability"] == ["price_volatility", "rank_volatility"]
+    named = {d["key"]: d["missing_labels"] for d in whisk["detail"]["dimensions"]}
+    assert named["stability"] == ["How much the price moves", "How much the sales rank moves"]
+    assert named["sourcing"] == ["Best quote against the highest landed cost"]
     assert "two dates at least four weeks apart" in levers(whisk)
     assert "3 readings over at least 30 days" in levers(whisk)
 
