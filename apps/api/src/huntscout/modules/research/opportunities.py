@@ -192,6 +192,7 @@ def detail_of(a: Analysed, setting: Setting) -> dict[str, Any]:
         },
         "risk_tolerance": setting.risk_tolerance,
         "unknown_points": _plain(setting.profile.unknown_points),
+        "compliance": a.compliance,
         "critique": None,
     }
 
@@ -210,6 +211,19 @@ def keep(analysed: Sequence[Analysed]) -> tuple[list[Analysed], dict[str, int], 
     )
     kept = [by_asin[asin] for asin in ranked[:KEEP_RANKED]] + others[:KEEP_OTHER]
     return kept, ranks, counts
+
+
+def blocked_kinds(analysed: Sequence[Analysed]) -> list[dict[str, Any]]:
+    """The regulated kinds that keep results out of the order, with how many each holds back."""
+    found: dict[str, dict[str, Any]] = {}
+    for a in analysed:
+        for rule in a.compliance.get("matched", []):
+            if rule.get("blocks"):
+                kind = found.setdefault(
+                    str(rule["key"]), {"key": rule["key"], "label": rule["label"], "count": 0}
+                )
+                kind["count"] += 1
+    return sorted(found.values(), key=lambda kind: (-int(kind["count"]), str(kind["key"])))
 
 
 def store(
@@ -409,7 +423,16 @@ def _reason(opportunity: Opportunity) -> str | None:
         wanted = "blocked" if opportunity.status == "blocked" else "excluded"
         for gate in gates:
             if gate.get("outcome") == wanted:
-                return str(gate.get("reason", ""))
+                reason = str(gate.get("reason", ""))
+                checked = detail.get("compliance") or {}
+                more = [
+                    str(rule.get("named", ""))
+                    for rule in checked.get("matched", [])
+                    if rule.get("blocks")
+                ][1:]
+                if wanted == "blocked" and more:
+                    reason += f" The same holds for {' and '.join(more)}."
+                return reason
     unknown = [
         str(d.get("label", "")).lower()
         for d in detail.get("dimensions", [])

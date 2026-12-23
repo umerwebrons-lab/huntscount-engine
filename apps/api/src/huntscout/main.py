@@ -8,6 +8,7 @@ from huntscout.core.config import Settings, get_settings
 from huntscout.core.db import assert_rls_enforced, get_engine
 from huntscout.core.errors import install_error_handlers
 from huntscout.modules.catalog.router import router as catalog_router
+from huntscout.modules.compliance.router import router as compliance_router
 from huntscout.modules.identity import dev_auth
 from huntscout.modules.identity.router import router as identity_router
 from huntscout.modules.profitlab.router import router as profitlab_router
@@ -38,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(providers_router)
     app.include_router(catalog_router)
     app.include_router(research_router)
+    app.include_router(compliance_router)
     if settings.auth_mode == "dev":
         app.include_router(dev_auth.router)
 

@@ -42,6 +42,7 @@ ITEM_KEYS = {
     "unit_profit",
     "first_order_cost",
     "findings",
+    "rules",
     "doubts",
     "unknown",
     "reason",
@@ -106,7 +107,13 @@ def test_a_finished_run_has_a_report_with_its_results_and_its_limits(market):  #
     assert (first["ceiling"], first["binding"], first["headroom"]) == ("8.81", "margin", "0.3525")
     assert (first["unit_profit"], first["first_order_cost"]) == ("4.51", "4405.00")
     assert (first["verdict"], first["reason"]) == ("holds", None)
-    assert first["unknown"] == ["Sourcing feasibility", "Compliance and safety risk"]
+    assert first["unknown"] == ["Sourcing feasibility"]
+    assert first["rules"] == ["Things that touch food"]
+    assert (
+        'Its name contains "garlic press". Things that touch food are within what FDA '
+        "regulates; the page read does not say what a seller must do (U.S. Food and Drug "
+        "Administration)."
+    ) in first["findings"]
     assert first["findings"][0].startswith("About 900 units a month, by the estimate of")
     assert all(isinstance(text, str) and text for text in first["findings"])
     assert first["doubts"][0] == {
@@ -127,7 +134,9 @@ def test_a_finished_run_has_a_report_with_its_results_and_its_limits(market):  #
     assert (pot["ceiling"], pot["binding"], pot["unit_profit"]) == (None, None, None)
 
     # A report says what it is not, every time.
-    assert len(found["limits"]) == 6
+    assert len(found["limits"]) == 7
+    assert found["limits"][3].startswith("Product rules are checked by comparing words")
+    assert found["limits"][4].startswith("The rule check has nothing on: batteries, mains")
     assert found["limits"][1] == (
         "The highest landed cost is a limit worked out from the price, the fees and the "
         "plan. It is not a quote: no supplier has been asked."
@@ -215,9 +224,8 @@ def test_the_spreadsheet_file_has_one_row_a_product_and_never_a_formula(team):  
     assert press["Cost of a first order"] == "4405.00"
     assert press["Evidence"] == "Holds up"
     # One reading each: no history, so stability is not scored either.
-    assert press["Not scored for lack of evidence"] == (
-        "Sourcing feasibility; Stability; Compliance and safety risk"
-    )
+    assert press["Not scored for lack of evidence"] == "Sourcing feasibility; Stability"
+    assert press["Rules that may apply"] == "Things that touch food"
     assert press["Why it is not ranked"] == "" and int(press["Doubts"]) > 0
 
     # A result that is not ranked shows no score that could be mistaken for a rank.

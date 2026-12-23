@@ -357,7 +357,50 @@ def challenge(
             "calc.top_brand_share",
         )
 
-    # 8. What is not known at all.
+    # 8. The rules this kind of product may fall under.
+    checked: Mapping[str, Any] | None = detail.get("compliance")
+    if checked:
+        matched = list(checked.get("matched", []))
+        duties = [rule for rule in matched if rule.get("requires")]
+        scope = [rule for rule in matched if not rule.get("requires")]
+        if duties:
+            add(
+                "regulated",
+                "caution",
+                f"Rules for {_list([str(rule.get('named', '')) for rule in duties])} may "
+                "apply to it. What they ask for is not in the cost limit, nor in the time it "
+                "takes to launch.",
+                *(str(rule.get("evidence", "")) for rule in duties),
+            )
+        if scope:
+            add(
+                "regulated_scope",
+                "note",
+                f"Rules for {_list([str(rule.get('named', '')) for rule in scope])} may "
+                "apply to it, and the page that was read does not say what a seller must do. "
+                "Nothing for them is in the sums.",
+                *(str(rule.get("evidence", "")) for rule in scope),
+            )
+        for gap in checked.get("gaps", []):
+            add(
+                f"no_rule_{gap.get('key', '')}",
+                "caution",
+                f'Its {gap.get("where", "name")} contains "{gap.get("word", "")}". '
+                f"{gap.get('text', '')}",
+                str(gap.get("evidence", "")),
+            )
+        beyond = [str(gap.get("named", "")) for gap in checked.get("standing", [])]
+        add(
+            "rules_limits",
+            "note",
+            "The rule check compares words in the name and category with "
+            f"{checked.get('rules_checked', 0)} rules read from regulators' pages. A product "
+            "it does not flag is not cleared"
+            + (f", and it knows nothing of {_list(beyond)}." if beyond else "."),
+            "rule.set",
+        )
+
+    # 9. What is not known at all.
     unknown = [
         str(d.get("label", d.get("key", "")))
         for d in detail.get("dimensions", [])

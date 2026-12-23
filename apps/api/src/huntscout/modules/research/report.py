@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy import case, select
 
 from huntscout.core.errors import AppError, not_found
+from huntscout.modules.compliance import rules as compliance
 from huntscout.modules.identity.deps import OrgActor
 from huntscout.modules.research import opportunities
 from huntscout.modules.research.machine import Status
@@ -57,6 +58,8 @@ class ReportItem(BaseModel):
     unit_profit: str | None
     first_order_cost: str | None
     findings: list[str]
+    # The kinds of product whose rules its name or category matched.
+    rules: list[str]
     doubts: list[ReportDoubt]
     # The dimensions that could not be scored for lack of evidence.
     unknown: list[str]
@@ -97,7 +100,24 @@ class ReportOut(BaseModel):
     limits: list[str]
 
 
-def _limits(profile: opportunities.ProfileOut | None) -> list[str]:
+def _rule_limits(checked: dict[str, Any] | None) -> list[str]:
+    """What the rule check is and is not, for the rule set the run used."""
+    rule_set = compliance.RULE_SETS.get(str((checked or {}).get("rule_set", "")))
+    if rule_set is None:
+        return [
+            "No check of product rules, safety requirements, patents or trade marks has been "
+            "made. Check them before ordering."
+        ]
+    return [
+        "Product rules are checked by comparing words in a product's name and category with "
+        f"{len(rule_set.rules)} rules written from regulators' own pages. A match is a prompt "
+        "to read the page. A product that is not flagged is not cleared.",
+        "The rule check has nothing on: " + "; ".join(gap.named for gap in rule_set.gaps) + ". "
+        "Check them before ordering.",
+    ]
+
+
+def _limits(profile: opportunities.ProfileOut | None, checked: dict[str, Any] | None) -> list[str]:
     limits = [
         "Sales and revenue are estimates from the tools the figures were imported from. "
         "Nobody outside Amazon can count another seller's sales.",
@@ -105,8 +125,7 @@ def _limits(profile: opportunities.ProfileOut | None) -> list[str]:
         "plan. It is not a quote: no supplier has been asked.",
         "Fees come from the workspace's reference tables on the day of the run. Tables "
         "marked as drafts have not been confirmed against Amazon's own pages.",
-        "No check of product rules, safety requirements, patents or trade marks has been "
-        "made. Check them before ordering.",
+        *_rule_limits(checked),
         "Each result describes one listing, not a market: what one seller achieves, not "
         "what a newcomer would.",
     ]
@@ -146,6 +165,10 @@ def _item(row: Opportunity) -> ReportItem:
         unit_profit=economics.get("unit_profit") if feasible else None,
         first_order_cost=economics.get("first_order_cost") if feasible else None,
         findings=[str(finding.get("text", "")) for finding in detail.get("findings", [])],
+        rules=[
+            str(rule.get("label", ""))
+            for rule in (detail.get("compliance") or {}).get("matched", [])
+        ],
         doubts=[
             ReportDoubt(severity=str(doubt.get("severity", "")), text=str(doubt.get("text", "")))
             for doubt in critique.get("doubts", [])
@@ -209,7 +232,7 @@ def build(actor: OrgActor, run_id: UUID) -> ReportOut:
         failures=[str(failure) for failure in result.get("failures", [])],
         ranked=[item for item in items if item.status == "ranked"],
         not_ranked=[item for item in items if item.status != "ranked"],
-        limits=_limits(profile),
+        limits=_limits(profile, rows[0].detail.get("compliance") if rows else None),
     )
 
 
@@ -235,6 +258,7 @@ COLUMNS = (
     "Profit a unit at that cost",
     "Cost of a first order",
     "Doubts",
+    "Rules that may apply",
     "Not scored for lack of evidence",
     "Why it is not ranked",
 )
@@ -280,6 +304,7 @@ def as_csv(report: ReportOut) -> str:
                 item.unit_profit,
                 item.first_order_cost,
                 len(item.doubts),
+                "; ".join(item.rules),
                 "; ".join(item.unknown),
                 item.reason,
             )

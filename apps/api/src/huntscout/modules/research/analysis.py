@@ -18,6 +18,7 @@ from typing import Any, Literal, Protocol
 from pydantic import ValidationError
 
 from huntscout.modules.catalog.service import ProductOut, SnapshotOut
+from huntscout.modules.compliance import rules as compliance
 from huntscout.modules.finance import fees
 from huntscout.modules.finance.money import exact
 from huntscout.modules.profitlab import reference
@@ -155,6 +156,9 @@ class Setting:
     risk_tolerance: str
     fulfilment: str
     profile: Profile
+    # The rules products are compared with, and the regulated kinds the mission allows.
+    rules: compliance.RuleSet = compliance.CURRENT
+    allowed: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -181,6 +185,8 @@ class Analysed:
     cites: dict[str, tuple[str, ...]]
     shown: dict[str, str]
     figures: dict[str, Any]
+    # The rules and the gaps the product's name and category point at.
+    compliance: dict[str, Any]
 
 
 class FeeSource(Protocol):
@@ -1107,6 +1113,168 @@ def _stability(work: _Work, history: Sequence[SnapshotOut]) -> None:
     work.find("steadiness", "stability", text + ".", *cited)
 
 
+RULES_METHOD = (
+    "Words in the product's name and category are compared with each rule's words. A match "
+    "is a prompt to read the regulator's page. No match is not a clearance."
+)
+RULES_SOURCE = "Hunt Scout's rule set, written from regulators' own pages"
+
+
+def _compliance(work: _Work, product: ProductOut) -> dict[str, Any]:
+    """Compares the product's name and category with the rule set.
+
+    A rule that matches is evidence, counts in the score and, for a regulated kind the mission
+    has not allowed, keeps the result out of the order. Where the product points at something
+    the rule set has no rule for, the count would be short, so it is not given at all.
+    """
+    setting = work.setting
+    rule_set = setting.rules
+    found = compliance.match(product.title, product.category, rule_set)
+    total = len(rule_set.rules)
+    set_key = work.fact(
+        Fact(
+            key="rule.set",
+            label="Rule set",
+            value=f"Version {rule_set.version}: {_count(total, 'rule', 'rules')}",
+            kind="rule",
+            data_class="platform_estimate",
+            source=RULES_SOURCE,
+            observed_on=rule_set.as_of,
+            method=RULES_METHOD,
+        )
+    )
+    cited = [set_key]
+    matched: list[dict[str, Any]] = []
+    for hit in found.rules:
+        rule = hit.rule
+        key = work.fact(
+            Fact(
+                key=f"rule.{rule.key}",
+                label=rule.label,
+                value=f'Matched by "{hit.word}" in its {hit.where}',
+                kind="rule",
+                data_class="platform_estimate",
+                source=f"{rule.regulator}: {rule.source_title}",
+                observed_on=rule.read_on,
+                method=" ".join(rule.requires) or rule.note,
+            )
+        )
+        cited.append(key)
+        said = (
+            f'Its {hit.where} contains "{hit.word}". {rule.label} {rule.gist} ({rule.regulator}).'
+        )
+        work.find(f"rule.{rule.key}", "compliance", said, key)
+        allowed = rule.key in setting.allowed
+        blocks = rule.gate and not allowed
+        if blocks:
+            work.gates.append(
+                scoring.Gate(
+                    f"regulated.{rule.key}",
+                    "blocked",
+                    f"{said} It is ranked only when the mission allows {rule.named}.",
+                )
+            )
+        matched.append(
+            {
+                "key": rule.key,
+                "label": rule.label,
+                "named": rule.named,
+                "regulator": rule.regulator,
+                "source_title": rule.source_title,
+                "source_url": rule.source_url,
+                "read_on": rule.read_on.isoformat(),
+                "applies_to": rule.applies_to,
+                "requires": list(rule.requires),
+                "note": rule.note,
+                "gate": rule.gate,
+                "allowed": allowed,
+                "blocks": blocks,
+                "word": hit.word,
+                "where": hit.where,
+                "evidence": key,
+            }
+        )
+    gaps: list[dict[str, Any]] = []
+    for missed in found.gaps:
+        gap = missed.gap
+        key = work.fact(
+            Fact(
+                key=f"gap.{gap.key}",
+                label=gap.label,
+                value=f'No rule. Its {missed.where} contains "{missed.word}"',
+                kind="rule",
+                data_class="platform_estimate",
+                source=RULES_SOURCE,
+                observed_on=rule_set.as_of,
+                method=gap.text,
+            )
+        )
+        work.find(
+            f"gap.{gap.key}",
+            "compliance",
+            f'Its {missed.where} contains "{missed.word}". {gap.text}',
+            key,
+        )
+        work.lever(
+            "compliance",
+            f"There is no rule here for {gap.named}. Until one is written from the regulator's "
+            "own page, this part of the score stays unknown for this product.",
+        )
+        gaps.append(
+            {
+                "key": gap.key,
+                "label": gap.label,
+                "named": gap.named,
+                "text": gap.text,
+                "word": missed.word,
+                "where": missed.where,
+                "evidence": key,
+            }
+        )
+    if not gaps:
+        count = len(matched)
+        work.metric(
+            "compliance_burden",
+            D(count),
+            "platform_estimate",
+            None,
+            1,
+            "No rule matched" if count == 0 else _count(count, "rule", "rules"),
+        )
+        work.cites["compliance_burden"] = tuple(cited)
+        if count == 0:
+            work.find(
+                "rules_none",
+                "compliance",
+                f"None of the {total} rules matched this product's name or category. That is "
+                "not a clearance: the rule set holds only what could be read from regulators' "
+                "pages.",
+                set_key,
+            )
+    if matched:
+        work.lever(
+            "compliance",
+            "Read the pages the rules come from. What they ask for costs money and time that "
+            "are not in the sums here.",
+        )
+    work.lever(
+        "compliance",
+        "Recalls of this kind of product are not counted in a mission yet. They can be looked "
+        "up under Product checks.",
+    )
+    return {
+        "rule_set": rule_set.version,
+        "as_of": rule_set.as_of.isoformat(),
+        "rules_checked": total,
+        "matched": matched,
+        "gaps": gaps,
+        "standing": [
+            {"key": gap.key, "label": gap.label, "named": gap.named, "text": gap.text}
+            for gap in rule_set.standing
+        ],
+    }
+
+
 def analyse(
     product: ProductOut,
     history: Sequence[SnapshotOut],
@@ -1136,10 +1304,7 @@ def analyse(
         "the Supplier Hub, which is not built yet.",
     )
     _stability(work, history)
-    work.lever(
-        "compliance",
-        "No check of the rules this kind of product falls under has been made yet.",
-    )
+    checked = _compliance(work, product)
     if work.draft_fees:
         work.lever(
             "profitability",
@@ -1191,4 +1356,5 @@ def analyse(
         cites=work.cites,
         shown=work.shown,
         figures=figures,
+        compliance=checked,
     )

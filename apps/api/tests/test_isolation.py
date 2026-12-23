@@ -84,6 +84,7 @@ ORG_ROUTES: list[tuple[str, str, dict[str, str] | None]] = [
     ("GET", "/api/v1/runs/{run_id}/report/csv", None),
     ("GET", "/api/v1/opportunities/{opportunity_id}", None),
     ("GET", "/api/v1/opportunities/{opportunity_id}/evidence", None),
+    ("GET", "/api/v1/compliance/rules", None),
 ]
 NOT_ORG_SCOPED = {
     "/api/v1/me",

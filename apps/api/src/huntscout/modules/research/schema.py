@@ -13,6 +13,7 @@ from pydantic import (
     model_validator,
 )
 
+from huntscout.modules.compliance import rules as compliance
 from huntscout.modules.finance.money import Money, Rate, to_decimal
 
 Depth = Literal["quick", "standard", "deep"]
@@ -32,6 +33,7 @@ Words = Annotated[
     str, AfterValidator(_clean), Field(min_length=2, max_length=80, pattern=r"^[\w .,'&/()%+-]+$")
 ]
 Country = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
+RuleKey = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{1,40}$")]
 Capital = Annotated[Decimal, BeforeValidator(to_decimal), Field(gt=0, le=Decimal("1e9"))]
 Share = Annotated[Decimal, BeforeValidator(to_decimal), Field(gt=0, lt=1)]
 
@@ -71,6 +73,9 @@ class Constraints(BaseModel):
     landed_cost_share: Share | None = None
     # Units in a first order: with the capital it sets what one unit may cost.
     first_order_units: Annotated[int, Field(ge=1, le=1_000_000)] | None = None
+    # Regulated kinds of product, by rule, that this mission may rank. A product of a kind
+    # that is not named here is shown as blocked.
+    allow_regulated: Annotated[list[RuleKey], Field(max_length=30)] = []
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
@@ -78,6 +83,11 @@ class Constraints(BaseModel):
         self.categories_exclude = _unique(self.categories_exclude)
         self.keywords = _unique(self.keywords)
         self.sourcing_countries = _unique(self.sourcing_countries)
+        self.allow_regulated = _unique(self.allow_regulated)
+        gated = compliance.CURRENT.gate_keys
+        for key in self.allow_regulated:
+            if key not in gated:
+                raise ValueError(f"{key} is not a regulated kind of product that can be allowed")
         excluded = {name.casefold() for name in self.categories_exclude}
         both = [name for name in self.categories_include if name.casefold() in excluded]
         if both:

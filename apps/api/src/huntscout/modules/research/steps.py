@@ -11,6 +11,7 @@ from typing import Any
 
 from huntscout.core.config import Settings
 from huntscout.modules.catalog import service as catalog
+from huntscout.modules.compliance import rules as compliance
 from huntscout.modules.identity.deps import OrgActor
 from huntscout.modules.profitlab import reference
 from huntscout.modules.providers import service as sources
@@ -329,6 +330,8 @@ def setting_of(constraints: Constraints, today: date) -> analysis.Setting:
         risk_tolerance=constraints.risk_tolerance,
         fulfilment=constraints.fulfilment,
         profile=PROFILE_V1,
+        rules=compliance.CURRENT,
+        allowed=frozenset(constraints.allow_regulated),
     )
 
 
@@ -396,6 +399,13 @@ def _analyse(ctx: Context) -> dict[str, Any]:
         )
     # Notes that belong in the run's result as well as on this step.
     carry = default_notes(setting)
+    regulated = opportunities.blocked_kinds(analysed)
+    if regulated:
+        kinds = ", ".join(f"{kind['label']} ({kind['count']})" for kind in regulated)
+        carry.append(
+            f"{_count(counts['blocked'], 'product is', 'products are')} blocked, being of a "
+            f"regulated kind the mission does not allow: {kinds}."
+        )
     if len(kept) < len(analysed):
         carry.append(
             f"Only the best {opportunities.KEEP_RANKED} ranked results and "
@@ -426,6 +436,8 @@ def _analyse(ctx: Context) -> dict[str, Any]:
             "profile": PROFILE_V1.version,
             "defaults": sorted(setting.defaults),
             "fee_tables_missing": missing,
+            "blocked_kinds": regulated,
+            "rule_set": setting.rules.version,
             "carry": carry,
         },
     )

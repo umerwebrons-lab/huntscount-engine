@@ -247,6 +247,12 @@ class StageOut(BaseModel):
     detail: str
 
 
+class BlockedKind(BaseModel):
+    key: str
+    label: str
+    count: int
+
+
 class RankingPreview(BaseModel):
     """What scoring would say about the products that fit today."""
 
@@ -258,6 +264,9 @@ class RankingPreview(BaseModel):
     defaults: list[str]
     profile: str
     calibrated: bool
+    # Regulated kinds of product that would be blocked, with how many products each holds.
+    # None when there are too many products to score before the mission runs.
+    blocked_kinds: list[BlockedKind] | None
 
 
 class EstimateOut(BaseModel):
@@ -331,13 +340,16 @@ def estimate(actor: OrgActor, body: schema.MissionIn) -> EstimateOut:
             "tables under Reference data."
         )
     counts: dict[str, int] | None = None
+    regulated: list[BlockedKind] | None = None
     if len(screened.passed) <= PREVIEW_LIMIT:
         analysed, _, _ = work.analyse_products(
             actor, [item.asin for item in screened.passed], body.constraints, catalog.today()
         )
         _, _, counts = opportunities.keep(analysed)
+        regulated = [BlockedKind(**kind) for kind in opportunities.blocked_kinds(analysed)]
     preview = RankingPreview(
         counts=counts,
+        blocked_kinds=regulated,
         blocked_by=stops,
         defaults=sorted(setting.defaults),
         profile=setting.profile.version,

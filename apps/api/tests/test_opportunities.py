@@ -227,6 +227,8 @@ def test_a_mission_ranks_what_has_evidence_and_says_why_the_rest_is_not(market):
         "defaults": ["ads_share", "first_order_units", "return_rate"],
         "profile": "v1-uncalibrated",
         "calibrated": False,
+        # Kitchen tools: nothing of a regulated kind that a mission must allow.
+        "blocked_kinds": [],
     }
     assert estimate["stages"][2] == {
         "title": "Score",
@@ -268,16 +270,16 @@ def test_a_mission_ranks_what_has_evidence_and_says_why_the_rest_is_not(market):
         assert by["serious"] == 0 and by["caution"] < 3
 
     # The garlic press alone has a history, so more of its score is known: demand, profit,
-    # competition, rating, stability and capital carry 0.83 of the weight; without a
-    # history, stability's 0.08 is missing.
+    # competition, rating, stability, compliance and capital carry 0.90 of the weight;
+    # without a history, stability's 0.08 is missing. Sourcing's 0.10 is unknown for all.
     first = items[0]
     assert (first["asin"], first["title"], first["brand"]) == (
         "B0OPP00001",
         "Garlic Press",
         "Alpha",
     )
-    assert first["known_weight"] == "0.83"
-    assert {i["known_weight"] for i in items[1:5]} == {"0.75"}
+    assert first["known_weight"] == "0.90"
+    assert {i["known_weight"] for i in items[1:5]} == {"0.82"}
     assert (first["price"], first["monthly_units"], first["review_count"]) == ("24.99", "900", 180)
 
     infuser, pot = items[5], items[6]
@@ -302,7 +304,12 @@ def test_a_mission_ranks_what_has_evidence_and_says_why_the_rest_is_not(market):
     added = sum(D(d["contribution"]) for d in one["detail"]["dimensions"])
     assert abs(added - D(one["score"])) <= D("0.4")
     unknown = [d["key"] for d in one["detail"]["dimensions"] if d["points"] is None]
-    assert unknown == ["sourcing", "compliance"]
+    assert unknown == ["sourcing"]
+    # A garlic press touches food: one rule, 60 points on a curve that never gives 100.
+    rules = metric(one, "compliance_burden")
+    assert (rules["value"], rules["shown"], rules["points"]) == ("1", "1 rule", "60.0")
+    assert (rules["data_class"], rules["age_days"]) == ("platform_estimate", None)
+    assert rules["evidence"] == ["rule.set", "rule.food_contact"]
 
     assert client.get(f"{API}/runs/{run['id']}/opportunities").status_code == 401
     assert client.get(f"{API}/opportunities/{first['id']}").status_code == 401
