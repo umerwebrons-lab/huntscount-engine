@@ -186,9 +186,11 @@ type Props = FieldProps & {
   onChange: (patch: Partial<LabForm>) => void;
   /** The fee lookup, shown inside the Amazon fees section. */
   lookup: ReactNode;
+  /** The tariff lookup, shown inside the duty section for roles that may run lookups. */
+  dutyLookup?: ReactNode;
 };
 
-export function LabInputs({ form, issues, onText, onChange, lookup }: Props) {
+export function LabInputs({ form, issues, onText, onChange, lookup, dutyLookup }: Props) {
   const fields = (specs: Spec[]) => (
     <Fields specs={specs} form={form} issues={issues} onText={onText} />
   );
@@ -246,6 +248,7 @@ export function LabInputs({ form, issues, onText, onChange, lookup }: Props) {
         title="Duty and customs fees"
         note="Enter the rates for your product's tariff code and origin. Stacked duties are added together."
       >
+        {dutyLookup}
         <Duties rows={form.duties} error={issues.duties} onChange={(duties) => onChange({ duties })} />
         {fields([
           { name: "dutySpecific", label: "Specific duty per unit", unit: "$" },

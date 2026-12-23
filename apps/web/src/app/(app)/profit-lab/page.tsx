@@ -5,9 +5,11 @@ import { FeeLookup } from "@/components/profit-lab/fee-lookup";
 import { LabInputs } from "@/components/profit-lab/inputs";
 import { LabResults, type Results } from "@/components/profit-lab/results";
 import { useWorkspace } from "@/components/shell";
+import { TariffLookup } from "@/components/sources/tariff-lookup";
 import { Empty, ErrorState, Loading } from "@/components/states";
 import { ApiError, api } from "@/lib/client";
 import { percent, usd } from "@/lib/decimal";
+import { withAddedDuty, withBaseDuty } from "@/lib/sources";
 import {
   EMPTY,
   EXAMPLE,
@@ -241,6 +243,22 @@ export default function ProfitLab() {
               onText={changeText}
               onChange={change}
             />
+          }
+          dutyLookup={
+            role !== "viewer" && (
+              <details className="rounded-md border p-3" style={{ borderColor: "var(--border)" }}>
+                <summary className="cursor-pointer text-sm font-medium">
+                  Look up the duty rate in the US tariff schedule
+                </summary>
+                <div className="mt-3">
+                  <TariffLookup
+                    orgId={orgId}
+                    onBase={(line) => change({ duties: withBaseDuty(form.duties, line) })}
+                    onAdded={(line) => change({ duties: withAddedDuty(form.duties, line) })}
+                  />
+                </div>
+              </details>
+            )
           }
         />
 

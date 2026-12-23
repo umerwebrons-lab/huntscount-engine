@@ -151,7 +151,9 @@ export function Shell({ children }: { children: ReactNode }) {
           {[
             ["/", "Dashboard"],
             ["/profit-lab", "Profit Lab"],
+            ["/product-checks", "Product checks"],
             ["/reference-data", "Reference data"],
+            ["/data-sources", "Data sources"],
             ["/team", "Team"],
           ].map(([href, label]) => (
             <Link

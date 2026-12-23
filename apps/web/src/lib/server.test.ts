@@ -16,6 +16,9 @@ describe("isSameOrigin", () => {
 describe("proxyPath", () => {
   it("blocks traversal and sign-in endpoints", () => {
     expect(proxyPath(["members", "abc-123"])).toBe("members/abc-123");
+    expect(proxyPath(["providers", "usitc_hts", "test"])).toBe("providers/usitc_hts/test");
+    expect(proxyPath(["a.b"])).toBeNull();
+    expect(proxyPath(["a b"])).toBeNull();
     expect(proxyPath(["..", "docs"])).toBeNull();
     expect(proxyPath(["a%2F.."])).toBeNull();
     expect(proxyPath(["auth", "dev", "login"])).toBeNull();

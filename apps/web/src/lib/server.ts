@@ -19,6 +19,6 @@ export function isSameOrigin(request: Request): boolean {
 /** Only plain path segments reach the API, and never the sign-in endpoints. */
 export function proxyPath(segments: string[]): string | null {
   if (segments[0] === "auth") return null;
-  if (!segments.every((s) => /^[A-Za-z0-9-]+$/.test(s))) return null;
+  if (!segments.every((s) => /^[A-Za-z0-9_-]+$/.test(s))) return null;
   return segments.join("/");
 }
