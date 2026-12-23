@@ -24,7 +24,7 @@ export function useWorkspace(): Workspace {
   return value;
 }
 
-const PLANNED = ["AI Research Center", "Product Explorer", "Supplier Hub", "Reports"];
+const PLANNED = ["AI Research Center", "Supplier Hub", "Reports"];
 
 function CreateWorkspace({ onCreated }: { onCreated: (id: string) => void }) {
   const [error, setError] = useState("");
@@ -150,6 +150,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav aria-label="Main" className="space-y-1">
           {[
             ["/", "Dashboard"],
+            ["/products", "Product Explorer"],
+            ["/watchlists", "Watchlists"],
             ["/profit-lab", "Profit Lab"],
             ["/product-checks", "Product checks"],
             ["/reference-data", "Reference data"],
@@ -159,7 +161,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link
               key={href}
               href={href}
-              aria-current={pathname === href ? "page" : undefined}
+              aria-current={
+                pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "page" : undefined
+              }
               className="block rounded px-2 py-1 aria-[current=page]:font-semibold aria-[current=page]:underline"
             >
               {label}

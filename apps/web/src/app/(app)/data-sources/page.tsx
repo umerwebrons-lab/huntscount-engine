@@ -131,7 +131,8 @@ export default function DataSources() {
   }
 
   const active = providers.filter((p) => CHECKABLE.has(p.state) || p.state === "awaiting_credentials");
-  const planned = providers.filter((p) => p.state === "planned" || p.state === "manual_import");
+  const own = providers.filter((p) => p.state === "manual_import");
+  const planned = providers.filter((p) => p.state === "planned");
   const off = providers.filter((p) => p.state === "disabled");
   const working = active.filter((p) => p.state === "verified_live").length;
   const checkable = active.filter((p) => CHECKABLE.has(p.state)).map((p) => p.key);
@@ -185,6 +186,7 @@ export default function DataSources() {
         )}
       </div>
       {group("In use", "Free public sources. No key and no account are needed.", active)}
+      {group("Your own data", "Loaded by you. Nothing is fetched from anywhere.", own)}
       {group("Not built yet", "Planned next. Nothing is read from these today.", planned)}
       {group("Off", "Deliberately not used, with the reason.", off)}
     </div>
