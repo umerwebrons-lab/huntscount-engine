@@ -12,12 +12,14 @@ from huntscout.core.errors import AppError, not_found
 from huntscout.modules.catalog import service as catalog
 from huntscout.modules.identity import service as identity
 from huntscout.modules.identity.deps import OrgActor
-from huntscout.modules.research import engine, schema, screen
+from huntscout.modules.research import engine, opportunities, schema, screen
 from huntscout.modules.research import steps as work
 from huntscout.modules.research.machine import TERMINAL, S, Status
 from huntscout.modules.research.models import Approval, Event, Mission, Revision, Run, Step
 
 MAX_MISSIONS_LISTED = 100
+# Up to this many products are scored for the estimate, before anything is started.
+PREVIEW_LIMIT = 300
 MAX_EVENTS = 500
 
 
@@ -245,6 +247,19 @@ class StageOut(BaseModel):
     detail: str
 
 
+class RankingPreview(BaseModel):
+    """What scoring would say about the products that fit today."""
+
+    # None when there are too many products to score before the mission runs.
+    counts: dict[str, int] | None
+    # What stops anything from being ranked, in words. Empty when nothing does.
+    blocked_by: list[str]
+    # Planning figures the mission leaves to their defaults.
+    defaults: list[str]
+    profile: str
+    calibrated: bool
+
+
 class EstimateOut(BaseModel):
     # Reasons the mission cannot start as it is. Empty when it can.
     blockers: list[str]
@@ -255,6 +270,7 @@ class EstimateOut(BaseModel):
     rejected: dict[str, int]
     reasons: dict[str, str]
     stages: list[StageOut]
+    ranking: RankingPreview
     steps: Range
     provider_calls: Range
     seconds: Range
@@ -305,10 +321,43 @@ def estimate(actor: OrgActor, body: schema.MissionIn) -> EstimateOut:
                 "figures first.",
             )
         )
+    setting = work.setting_of(body.constraints, catalog.today())
+    stops: list[str] = []
+    if body.constraints.fulfilment != "FBA":
+        stops.append("Fees are worked out for Fulfilment by Amazon only.")
+    elif found["fee_tables_missing"]:
+        stops.append(
+            f"No {' or '.join(found['fee_tables_missing'])} table is in force. Import the fee "
+            "tables under Reference data."
+        )
+    counts: dict[str, int] | None = None
+    if len(screened.passed) <= PREVIEW_LIMIT:
+        analysed, _, _ = work.analyse_products(
+            actor, [item.asin for item in screened.passed], body.constraints, catalog.today()
+        )
+        _, _, counts = opportunities.keep(analysed)
+    preview = RankingPreview(
+        counts=counts,
+        blocked_by=stops,
+        defaults=sorted(setting.defaults),
+        profile=setting.profile.version,
+        calibrated=setting.profile.calibrated,
+    )
+    if counts is None:
+        scoring = "Score the products that fit and rank those with enough evidence."
+    else:
+        scoring = (
+            f"{counts['ranked']} of {len(screened.passed)} products that fit have enough "
+            "evidence to be ranked today."
+        )
+    stages.append(StageOut(title="Score", detail=scoring))
+    stages.append(
+        StageOut(title="Challenge", detail="Look for reasons each result could be wrong.")
+    )
     stages.append(StageOut(title="Check", detail="Check the results and write the summary."))
 
     blockers = [work.EMPTY] if total == 0 and not words else []
-    fixed = 3  # plan, screen, wrap up
+    fixed = 5  # plan, screen, analyse, challenge, wrap up
     low = fixed
     high = fixed + searches + adds + reads + (1 if budget["refinements"] else 0)
     calls_high = searches + 2 * (adds + reads)
@@ -322,6 +371,7 @@ def estimate(actor: OrgActor, body: schema.MissionIn) -> EstimateOut:
         rejected=screened.rejected,
         reasons=screen.REASONS,
         stages=stages,
+        ranking=preview,
         steps=Range(low=low, high=min(high, int(budget["steps"]))),
         provider_calls=Range(low=0, high=calls_high),
         seconds=Range(low=low, high=high * 3 + waits),

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -128,3 +128,50 @@ class QueueItem(Base):
     available_at: Mapped[datetime]
     lease_owner: Mapped[str | None]
     lease_until: Mapped[datetime | None]
+
+
+class Opportunity(Base):
+    """One product a run judged: its score, its range, and everything behind them."""
+
+    __tablename__ = "opportunities"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    org_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("research_runs.id"))
+    asin: Mapped[str]
+    title: Mapped[str] = mapped_column(default="")
+    brand: Mapped[str] = mapped_column(default="")
+    category: Mapped[str] = mapped_column(default="")
+    status: Mapped[str]
+    rank: Mapped[int | None]
+    score: Mapped[Decimal]
+    score_low: Mapped[Decimal]
+    score_high: Mapped[Decimal]
+    known_weight: Mapped[Decimal]
+    confidence: Mapped[Decimal | None]
+    band: Mapped[str | None]
+    rank_value: Mapped[Decimal | None]
+    profile: Mapped[str]
+    verdict: Mapped[str | None]
+    detail: Mapped[dict[str, Any]]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Evidence(Base):
+    """One value an opportunity rests on, with where it came from and when it was true."""
+
+    __tablename__ = "evidence"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    org_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("research_runs.id"))
+    opportunity_id: Mapped[UUID] = mapped_column(ForeignKey("opportunities.id"))
+    position: Mapped[int]
+    key: Mapped[str]
+    label: Mapped[str]
+    value: Mapped[str]
+    kind: Mapped[str]
+    data_class: Mapped[str]
+    source: Mapped[str]
+    observed_on: Mapped[date | None]
+    method: Mapped[str] = mapped_column(default="")
+    inputs: Mapped[list[Any]] = mapped_column(default=list)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

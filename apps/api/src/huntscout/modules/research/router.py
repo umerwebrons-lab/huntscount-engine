@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 
 from huntscout.modules.identity.deps import OrgActor, require_role
 from huntscout.modules.identity.policy import Role
-from huntscout.modules.research import schema, service
+from huntscout.modules.research import opportunities, schema, service
 
 router = APIRouter(prefix="/api/v1")
 
@@ -128,6 +128,24 @@ def run_events(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@router.get("/runs/{run_id}/opportunities", response_model=opportunities.OpportunityList)
+def list_opportunities(run_id: UUID, actor: OrgActor = Viewer) -> opportunities.OpportunityList:
+    """What the run found: the ranked results best first, then the ones not ranked."""
+    return opportunities.list_for_run(actor, run_id)
+
+
+@router.get("/opportunities/{opportunity_id}", response_model=opportunities.OpportunityOut)
+def get_opportunity(opportunity_id: UUID, actor: OrgActor = Viewer) -> opportunities.OpportunityOut:
+    return opportunities.get(actor, opportunity_id)
+
+
+@router.get(
+    "/opportunities/{opportunity_id}/evidence", response_model=list[opportunities.EvidenceOut]
+)
+def get_evidence(opportunity_id: UUID, actor: OrgActor = Viewer) -> list[opportunities.EvidenceOut]:
+    return opportunities.evidence_of(actor, opportunity_id)
 
 
 @router.post("/runs/{run_id}/cancel", response_model=service.RunOut)

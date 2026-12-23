@@ -12,10 +12,12 @@ from typing import Any
 from huntscout.core.config import Settings
 from huntscout.modules.catalog import service as catalog
 from huntscout.modules.identity.deps import OrgActor
+from huntscout.modules.profitlab import reference
 from huntscout.modules.providers import service as sources
-from huntscout.modules.research import screen
+from huntscout.modules.research import analysis, economics, opportunities, screen
 from huntscout.modules.research.models import Mission, Run, Step
 from huntscout.modules.research.schema import DEPTHS, Constraints, DepthPlan
+from huntscout.modules.scoring.profile import PROFILE_V1
 
 AMAZON = "amazon_sp_api"
 # The most products one run looks at.
@@ -121,6 +123,17 @@ def survey(
             "Search words are used only at standard or deep depth, with calls to data "
             "sources allowed."
         )
+    tables = [what for what in reference.FeeBook(actor).missing if what != "storage fee"]
+    if constraints.fulfilment != "FBA":
+        notes.append(
+            "Fees are worked out for Fulfilment by Amazon only. With your own shipping, "
+            "products are screened but not ranked."
+        )
+    elif tables:
+        notes.append(
+            f"No {' or '.join(tables)} table is in force, so products can be screened but not "
+            "ranked. Import the fee tables under Reference data."
+        )
     can = wanted and usable
     words = list(constraints.keywords) if can and depth.add_items else []
     account = "Not connected" if not amazon.has_credential else "Connected" if usable else "Failing"
@@ -129,6 +142,7 @@ def survey(
         "amazon": account,
         "search_words": words,
         "read_amazon": bool(can and depth.read_items),
+        "fee_tables_missing": tables,
         "notes": notes,
         "strategies": [
             {
@@ -278,6 +292,178 @@ def _screen(ctx: Context) -> dict[str, Any]:
     )
 
 
+# --- analyse and challenge ---------------------------------------------------------------
+
+UNCALIBRATED = (
+    "Scores use the profile {version}. Its weights and curves are judgement: they have not "
+    "been checked against what products went on to earn."
+)
+
+
+def setting_of(constraints: Constraints, today: date) -> analysis.Setting:
+    """The planning figures of a mission, with defaults where it set none."""
+    defaults: set[str] = set()
+    ads = constraints.ads_share
+    if ads is None:
+        ads = economics.DEFAULT_ADS_SHARE
+        defaults.add("ads_share")
+    returns = constraints.return_rate
+    if returns is None:
+        returns = economics.DEFAULT_RETURN_RATE
+        defaults.add("return_rate")
+    units = constraints.first_order_units
+    if units is None:
+        units = economics.DEFAULT_FIRST_ORDER_UNITS
+        defaults.add("first_order_units")
+    return analysis.Setting(
+        today=today,
+        plan=economics.Plan(
+            capital=constraints.capital_usd,
+            target_margin=constraints.target_margin_after_ads,
+            ads_share=ads,
+            return_rate=returns,
+            first_order_units=units,
+            landed_cost_share=constraints.landed_cost_share,
+        ),
+        defaults=frozenset(defaults),
+        risk_tolerance=constraints.risk_tolerance,
+        fulfilment=constraints.fulfilment,
+        profile=PROFILE_V1,
+    )
+
+
+def default_notes(setting: analysis.Setting) -> list[str]:
+    plan = setting.plan
+    words = {
+        "ads_share": f"advertising at {analysis.pct(plan.ads_share)} of sales",
+        "return_rate": f"{analysis.pct(plan.return_rate)} of units returned",
+        "first_order_units": f"a first order of {analysis.whole(plan.first_order_units)} units",
+    }
+    used = [
+        words[name]
+        for name in ("ads_share", "return_rate", "first_order_units")
+        if name in setting.defaults
+    ]
+    if not used:
+        return []
+    return ["Defaults were used because the mission did not set its own: " + ", ".join(used) + "."]
+
+
+def analyse_products(
+    actor: OrgActor, asins: list[str], constraints: Constraints, today: date
+) -> tuple[list[analysis.Analysed], analysis.Setting, list[str]]:
+    """Scores the products with these ASINs that still fit. Shared with the estimate."""
+    everything = catalog.everything(actor, CATALOG_LIMIT)
+    found = catalog.by_asins(actor, asins)
+    fitting = {item.asin for item in screen.screen(items(found), constraints).passed}
+    products = [p for p in found if p.asin in fitting]
+    histories = catalog.histories(
+        actor, [p.asin for p in products], today - timedelta(days=analysis.HISTORY_DAYS)
+    )
+    book = reference.FeeBook(actor, today)
+    setting = setting_of(constraints, today)
+    peers = analysis.peers_by_category(everything, today)
+    analysed = [
+        analysis.analyse(
+            p, histories.get(p.asin, ()), peers.get(p.category.strip().casefold()), book, setting
+        )
+        for p in products
+    ]
+    missing = [what for what in book.missing if what != "storage fee"]
+    return analysed, setting, missing
+
+
+def _analyse(ctx: Context) -> dict[str, Any]:
+    screened = next(
+        (s for s in reversed(ctx.steps) if s.kind == "screen" and s.status == "succeeded"), None
+    )
+    if screened is None:
+        raise Fail("There is no screening to work from.")
+    asins = list((screened.output or {})["data"]["asins"])
+    analysed, setting, missing = analyse_products(ctx.actor, asins, ctx.constraints, ctx.today)
+    kept, ranks, counts = opportunities.keep(analysed)
+    opportunities.store(ctx.actor.session, ctx.actor.org_id, ctx.run.id, kept, ranks, setting)
+
+    notes: list[str] = []
+    if ctx.constraints.fulfilment != "FBA":
+        notes.append(
+            "Fees are worked out for Fulfilment by Amazon only, so nothing could be ranked."
+        )
+    elif missing:
+        notes.append(
+            f"No {' or '.join(missing)} table is in force, so nothing could be ranked. Import "
+            "the fee tables under Reference data."
+        )
+    # Notes that belong in the run's result as well as on this step.
+    carry = default_notes(setting)
+    if len(kept) < len(analysed):
+        carry.append(
+            f"Only the best {opportunities.KEEP_RANKED} ranked results and "
+            f"{opportunities.KEEP_OTHER} of the others are kept."
+        )
+    if analysed:
+        carry.append(UNCALIBRATED.format(version=PROFILE_V1.version))
+    notes.extend(carry)
+    ranked = counts["ranked"]
+    summary = (
+        f"{ranked} of {_count(len(analysed), 'product', 'products')} ranked."
+        if analysed
+        else "No product fits, so there was nothing to score."
+    )
+    return result(
+        summary,
+        facts=[
+            ("Ranked", str(ranked)),
+            ("Need more evidence", str(counts["insufficient_evidence"])),
+            ("Left out by a gate", str(counts["excluded"])),
+            ("Blocked", str(counts["blocked"])),
+        ],
+        notes=notes,
+        data={
+            "analysed": len(analysed),
+            "kept": len(kept),
+            "counts": counts,
+            "profile": PROFILE_V1.version,
+            "defaults": sorted(setting.defaults),
+            "fee_tables_missing": missing,
+            "carry": carry,
+        },
+    )
+
+
+def _challenge(ctx: Context) -> dict[str, Any]:
+    tally = opportunities.challenge_all(ctx.actor.session, ctx.actor.org_id, ctx.run.id, ctx.today)
+    ranked = tally["holds"] + tally["weak"]
+    if tally["challenged"] == 0:
+        summary = "There was nothing to challenge."
+    elif ranked == 0:
+        summary = f"{_count(tally['doubts'], 'doubt', 'doubts')} recorded. Nothing is ranked."
+    else:
+        summary = (
+            f"{_count(tally['doubts'], 'doubt', 'doubts')} recorded. {tally['weak']} of "
+            f"{_count(ranked, 'ranked result', 'ranked results')} marked as resting on "
+            "thin evidence."
+        )
+    notes = []
+    if tally["dropped"]:
+        notes.append(
+            f"{_count(tally['dropped'], 'finding was', 'findings were')} removed for citing "
+            "evidence that is not there."
+        )
+    return result(
+        summary,
+        facts=[
+            ("Results challenged", str(tally["challenged"])),
+            ("Hold up", str(tally["holds"])),
+            ("Thin evidence", str(tally["weak"])),
+            ("Doubts recorded", str(tally["doubts"])),
+            ("Citations checked", str(tally["cited"])),
+        ],
+        notes=notes,
+        data=tally,
+    )
+
+
 # --- wrap up -----------------------------------------------------------------------------
 
 
@@ -320,13 +506,42 @@ def _wrap_up(ctx: Context) -> dict[str, Any]:
     ]
     done = [s for s in ctx.steps if s.kind == "amazon_item" and s.status == "succeeded"]
     added = sum(1 for s in done if (s.output or {})["data"].get("created"))
-    summary = (
-        f"{_count(len(kept), 'product fits', 'products fit')} your constraints."
-        if kept
-        else "No product in your catalog fits these constraints."
+    analysed = next(
+        (s for s in reversed(ctx.steps) if s.kind == "analyse" and s.status == "succeeded"), None
+    )
+    challenged = next(
+        (s for s in reversed(ctx.steps) if s.kind == "challenge" and s.status == "succeeded"),
+        None,
+    )
+    scored = (analysed.output or {})["data"] if analysed else None
+    if scored is not None:
+        notes.extend(scored.get("carry", []))
+    ranked = int(scored["counts"]["ranked"]) if scored else 0
+    if not kept:
+        summary = "No product in your catalog fits these constraints."
+    else:
+        summary = f"{_count(len(kept), 'product fits', 'products fit')} your constraints."
+        if scored is None:
+            pass
+        elif ranked == len(kept):
+            summary += " All are ranked." if ranked > 1 else " It is ranked."
+        elif ranked:
+            summary += f" {ranked} of them {'is' if ranked == 1 else 'are'} ranked."
+        else:
+            summary += " None could be ranked: each one says what is missing."
+    ranking = (
+        None
+        if scored is None
+        else {
+            "profile": scored["profile"],
+            "counts": scored["counts"],
+            "kept": scored["kept"],
+            "challenged": (challenged.output or {})["data"] if challenged else None,
+        }
     )
     outcome = {
         "summary": summary,
+        "ranking": ranking,
         "counts": {
             "screened": earlier["total"],
             "candidates": len(kept),
@@ -359,6 +574,7 @@ def _wrap_up(ctx: Context) -> dict[str, Any]:
         facts=[
             ("Products screened", str(earlier["total"])),
             ("Fit your constraints", str(len(kept))),
+            ("Ranked", str(ranked)),
             ("Added from Amazon", str(added)),
             ("Read from Amazon", str(len(done))),
         ],
@@ -372,5 +588,7 @@ HANDLERS: dict[str, Handler] = {
     "amazon_search": Handler(_amazon_search, calls=1, fresh_for=timedelta(hours=1)),
     "amazon_item": Handler(_amazon_item, calls=2, fresh_for=timedelta(hours=24)),
     "screen": Handler(_screen),
+    "analyse": Handler(_analyse),
+    "challenge": Handler(_challenge),
     "wrap_up": Handler(_wrap_up),
 }

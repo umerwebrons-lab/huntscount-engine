@@ -52,12 +52,16 @@ class Screened:
     near: Near | None
 
 
+def levels(category: str) -> list[str]:
+    """The levels of a category path, from the widest to the narrowest."""
+    return [level for level in _SEPARATORS.split(category.strip()) if level]
+
+
 def in_category(category: str, names: Iterable[str]) -> bool:
     """True when the product's category, or one level of its path, is one of the names."""
-    whole = category.strip().casefold()
-    levels = {level.casefold() for level in _SEPARATORS.split(category.strip()) if level}
-    levels.add(whole)
-    return any(name.casefold() in levels for name in names)
+    found = {level.casefold() for level in levels(category)}
+    found.add(category.strip().casefold())
+    return any(name.casefold() in found for name in names)
 
 
 def reason(item: Item, constraints: Constraints) -> str | None:

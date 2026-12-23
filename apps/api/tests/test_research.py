@@ -353,8 +353,14 @@ def test_an_estimate_says_what_would_happen_and_starts_nothing(stocked):
         "below_price": 2,
         "above_price": 1,
     }
-    assert [stage["title"] for stage in found["stages"]] == ["Plan", "Screen", "Check"]
-    assert found["steps"] == {"low": 3, "high": 3}
+    assert [stage["title"] for stage in found["stages"]] == [
+        "Plan",
+        "Screen",
+        "Score",
+        "Challenge",
+        "Check",
+    ]
+    assert found["steps"] == {"low": 5, "high": 5}
     assert found["provider_calls"] == {"low": 0, "high": 0}
     assert found["cost_usd"] == "0.00"
     assert client.get(f"{API}/missions", headers=researcher.headers(org)).json() == []
@@ -410,9 +416,24 @@ def test_a_run_plans_screens_checks_and_completes(stocked):
     drive()
     run = run_of(client, viewer, org, run_id)
     assert run["status"] == "completed"
-    assert kinds(run) == ["plan", "screen", "wrap_up"]
-    assert [s["stage"] for s in run["steps"]] == ["plan", "screen", "validate"]
-    assert run["result"]["summary"] == "3 products fit your constraints."
+    assert kinds(run) == ["plan", "screen", "analyse", "challenge", "wrap_up"]
+    assert [s["stage"] for s in run["steps"]] == [
+        "plan",
+        "screen",
+        "analyse",
+        "validate",
+        "validate",
+    ]
+    # The file has prices only: every product that fits is listed, and none can be ranked.
+    assert run["result"]["summary"] == (
+        "3 products fit your constraints. None could be ranked: each one says what is missing."
+    )
+    assert run["result"]["ranking"]["counts"] == {
+        "ranked": 0,
+        "insufficient_evidence": 3,
+        "excluded": 0,
+        "blocked": 0,
+    }
     assert [c["asin"] for c in run["result"]["candidates"]] == [
         "B0RES00003",
         "B0RES00001",
@@ -424,8 +445,8 @@ def test_a_run_plans_screens_checks_and_completes(stocked):
     )
     assert run["result"]["counts"] == {"screened": 8, "candidates": 3, "added": 0, "read": 0}
     assert run["result"]["failures"] == []
-    # Three steps, nothing asked of any data source, and no money.
-    assert run["spent"]["steps"] == 3
+    # Five steps, nothing asked of any data source, and no money.
+    assert run["spent"]["steps"] == 5
     assert run["spent"]["provider_calls"] == 0
     assert run["spent"]["usd"] == "0.00"
     assert run["started_at"] and run["finished_at"]
@@ -435,7 +456,7 @@ def test_a_run_plans_screens_checks_and_completes(stocked):
     assert seen[-1][0] == "end"
     statuses = [data["payload"]["status"] for kind, _, data in seen if kind == "run.status"]
     assert statuses == ["queued", "planning", "running", "validating", "completed"]
-    assert [kind for kind, _, _ in seen].count("step.completed") == 3
+    assert [kind for kind, _, _ in seen].count("step.completed") == 5
     assert run["last_seq"] == len(seen) - 1
 
     listed = client.get(f"{API}/missions", headers=viewer.headers(org)).json()
@@ -496,7 +517,7 @@ def test_the_background_worker_finishes_a_run_on_its_own(stocked):
     finally:
         stop()
     assert run["status"] == "completed"
-    assert kinds(run) == ["plan", "screen", "wrap_up"]
+    assert kinds(run) == ["plan", "screen", "analyse", "challenge", "wrap_up"]
     # Stopped: a run started now waits in the queue.
     _, later = start(client, researcher, org)
     time.sleep(0.3)
@@ -533,7 +554,14 @@ def test_a_mission_is_deleted_with_its_runs_once_none_is_under_way(stocked, admi
     assert client.get(url, headers=researcher.headers(org)).status_code == 404
     assert client.get(f"{API}/runs/{run_id}", headers=researcher.headers(org)).status_code == 404
     with admin_engine.connect() as conn:
-        for table in ("research_runs", "run_steps", "run_events", "run_queue"):
+        for table in (
+            "research_runs",
+            "run_steps",
+            "run_events",
+            "run_queue",
+            "opportunities",
+            "evidence",
+        ):
             assert conn.execute(text(f"select count(*) from {table}")).scalar_one() == 0
 
 
@@ -595,7 +623,7 @@ def test_a_run_pauses_at_a_limit_and_continues_when_it_is_raised(stocked):
         "The limit on steps was reached (2). Raise it to continue, or cancel the run."
     )
     assert kinds(run) == ["plan", "screen"]
-    assert kinds(run, "pending") == ["wrap_up"]
+    assert kinds(run, "pending") == ["analyse"]
     assert run["spent"]["steps"] == 2
 
     resume = f"{API}/runs/{run_id}/resume"
@@ -607,7 +635,7 @@ def test_a_run_pauses_at_a_limit_and_continues_when_it_is_raised(stocked):
     drive()
     run = run_of(client, researcher, org, run_id)
     assert (run["status"], run["attempt"]) == ("completed", 1)
-    assert run["spent"]["steps"] == 3
+    assert run["spent"]["steps"] == 5
 
 
 def test_a_paused_run_can_be_cancelled_without_a_worker(stocked):
@@ -681,7 +709,7 @@ def test_an_approved_change_is_recorded_and_the_catalog_is_screened_again(stocke
         }
     ]
     assert (run["approvals"][0]["status"], run["approvals"][0]["note"]) == ("approved", "Fine")
-    assert kinds(run) == ["plan", "screen", "screen", "wrap_up"]
+    assert kinds(run) == ["plan", "screen", "screen", "analyse", "challenge", "wrap_up"]
     assert run["result"]["counts"]["candidates"] == 3
     assert run["spent"]["refinements"] == 1
     # The mission itself keeps what the user first asked for.
@@ -791,7 +819,7 @@ def test_a_worker_that_lost_its_run_cannot_record_a_result(stocked, clock):
     run = run_of(client, researcher, org, run_id)
     assert run["status"] == "completed"
     completed = [k for k, _, _ in events(client, researcher, org, run_id) if k == "step.completed"]
-    assert len(completed) == 3  # each step once, the plan included
+    assert len(completed) == 5  # each step once, the plan included
 
 
 def flaky(monkeypatch, kind, failures):
@@ -830,7 +858,7 @@ def test_a_failure_that_may_pass_is_retried_with_a_growing_pause(stocked, clock,
     assert calls == [1, 2, 3]
     assert run["steps"][1]["attempts"] == 3
     # Every try counts against the limit on steps.
-    assert run["spent"]["steps"] == 5
+    assert run["spent"]["steps"] == 7
 
 
 def test_a_critical_step_that_keeps_failing_fails_the_run(stocked, clock, monkeypatch):
@@ -975,6 +1003,8 @@ def test_a_connected_account_finds_adds_and_reads_items_within_the_call_limit(
         "Discover",
         "Screen",
         "Refresh",
+        "Score",
+        "Challenge",
         "Check",
     ]
     assert found["provider_calls"]["high"] == 1 + 2 * 5 + 2 * 5
@@ -989,6 +1019,8 @@ def test_a_connected_account_finds_adds_and_reads_items_within_the_call_limit(
         "amazon_item",
         "amazon_item",
         "screen",
+        "analyse",
+        "challenge",
         "wrap_up",
     ]
     assert [s["stage"] for s in run["steps"]][1:4] == ["discover"] * 3
@@ -1042,6 +1074,8 @@ def test_an_item_amazon_does_not_have_leaves_a_gap_not_a_failed_run(team, amazon
         ("amazon_item", True),
         ("amazon_item", False),
         ("screen", False),
+        ("analyse", False),
+        ("challenge", False),
         ("wrap_up", False),
     ]
     assert len(amazon.seen) == asked + 2
@@ -1058,7 +1092,7 @@ def test_the_plan_stays_inside_the_limit_on_calls(team, amazon):
     # One search (with the sign-in, two calls) leaves room for no item: none is planned,
     # and the run completes without pausing or overspending.
     assert run["status"] == "completed"
-    assert kinds(run) == ["plan", "amazon_search", "screen", "wrap_up"]
+    assert kinds(run) == ["plan", "amazon_search", "screen", "analyse", "challenge", "wrap_up"]
     assert run["spent"]["provider_calls"] == 2
     assert run["result"]["summary"] == "No product in your catalog fits these constraints."
 

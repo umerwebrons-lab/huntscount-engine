@@ -667,6 +667,35 @@ def get_product(actor: OrgActor, asin: str) -> ProductDetail:
     )
 
 
+def histories(actor: OrgActor, asins: Sequence[str], since: date) -> dict[str, list[SnapshotOut]]:
+    """The dated readings of these products from `since` on, oldest first, for analysis."""
+    found: dict[str, list[SnapshotOut]] = {}
+    for chunk in _chunks(list(asins), 1000):
+        rows = actor.session.execute(
+            select(Product.asin, ProductSnapshot)
+            .join(ProductSnapshot, ProductSnapshot.product_id == Product.id)
+            .where(
+                Product.org_id == actor.org_id,
+                Product.marketplace == MARKETPLACE,
+                Product.asin.in_(chunk),
+                ProductSnapshot.org_id == actor.org_id,
+                ProductSnapshot.observed_on >= since,
+            )
+            .order_by(Product.asin, ProductSnapshot.observed_on, ProductSnapshot.id)
+        )
+        for asin, s in rows:
+            found.setdefault(asin, []).append(
+                SnapshotOut(
+                    id=s.id,
+                    observed_on=s.observed_on,
+                    source=s.source,
+                    source_label=s.source_label,
+                    **{name: getattr(s, name) for name in FIGURES},
+                )
+            )
+    return found
+
+
 Measure = Annotated[Number, Field(ge=0, le=99999, decimal_places=4)]
 
 

@@ -224,8 +224,51 @@ def next_action(view: View) -> Action:
                 ]
             )
 
-    # 5. Check what was found and write it up.
-    wrap = _last(view.steps, "wrap_up")
+    # 5. Score what fits: demand, competition and what each product may cost.
+    based_on = {"screen": str(screened.id)}
+    analysed = next(
+        (
+            s
+            for s in reversed(view.steps)
+            if s.kind == "analyse" and s.input == based_on and s.status == "succeeded"
+        ),
+        None,
+    )
+    if analysed is None:
+        return Add(
+            [
+                StepSpec(
+                    "analyse",
+                    "analyse",
+                    "Work out demand, competition and what each product may cost",
+                    based_on,
+                )
+            ]
+        )
+
+    # 6. Argue against the results, then write them up.
+    checked = {"analysis": str(analysed.id)}
+    if not any(
+        s.kind == "challenge" and s.input == checked and s.status == "succeeded" for s in view.steps
+    ):
+        return Add(
+            [
+                StepSpec(
+                    "validate",
+                    "challenge",
+                    "Look for reasons each result could be wrong",
+                    checked,
+                )
+            ]
+        )
+    wrap = next(
+        (
+            s
+            for s in reversed(view.steps)
+            if s.kind == "wrap_up" and s.input == checked | based_on and s.status == "succeeded"
+        ),
+        None,
+    )
     if wrap is None:
         return Add(
             [
@@ -233,7 +276,7 @@ def next_action(view: View) -> Action:
                     "validate",
                     "wrap_up",
                     "Check the results and write the summary",
-                    {"screen": str(screened.id)},
+                    checked | based_on,
                 )
             ]
         )

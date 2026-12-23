@@ -69,6 +69,8 @@ class Constraints(BaseModel):
     ads_share: Rate | None = None
     return_rate: Rate | None = None
     landed_cost_share: Share | None = None
+    # Units in a first order: with the capital it sets what one unit may cost.
+    first_order_units: Annotated[int, Field(ge=1, le=1_000_000)] | None = None
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
