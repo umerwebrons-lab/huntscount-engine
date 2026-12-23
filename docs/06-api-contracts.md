@@ -33,12 +33,14 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 | POST /providers/{key}/test | Makes a real call and records the outcome (built) | admin |
 | GET /lookups/tariff?q= ; GET /lookups/recalls?q= | US tariff lines for a code or words; recalls by product name (built) | researcher |
 | GET /lookups/interest?q= or ?article= ; GET /lookups/fx?base=&quote= | Three years of Wikipedia page views with a seasonal index; a daily reference exchange rate (built) | researcher |
-| POST /products/search | Filtered discovery; returns estimated token cost | researcher |
-| GET /products/{asin} | Detail | viewer |
-| GET /products/{asin}/history?series=price,rank,buybox&from= | History | viewer |
-| POST /products/compare | Up to 6 ASINs | viewer |
-| CRUD /watchlists, /watchlists/{id}/items | Saved products | researcher |
-| POST /imports ; GET /imports/{id} | CSV import with column mapping | researcher |
+| GET /products?q=&category=&watchlist=&min_price=…&sort=&dir=&limit=&offset= | One page of the workspace's catalog, with the total and the list of categories. Filters: price, rating, reviews and rank ranges, minimum units and revenue a month, maximum sellers. A filter on a figure leaves out products without it; unknown figures sort last (built) | viewer |
+| GET /products/{asin} | The product, each current figure with its date, source and data class, and every dated reading oldest first (built) | viewer |
+| POST /products ; PATCH/DELETE /products/{asin} | Add by ASIN; change title, brand, category, note, size and weight; delete with its history (built) | researcher |
+| POST /products/{asin}/snapshots | Record figures for a date. The same date and source name again replaces them (built) | researcher |
+| GET /watchlists | Lists with their product counts (built) | viewer |
+| POST /watchlists ; PATCH/DELETE /watchlists/{id} ; PUT/DELETE /watchlists/{id}/items/{asin} | Manage lists and their products (built) | researcher |
+| POST /imports/preview | Reads a file's columns and suggests which field each fills. Stores nothing (built) | researcher |
+| POST /imports ; GET /imports | Import a file with its column matching, source name and date; the 20 most recent imports with their problem reports (built) | researcher ; viewer |
 | POST /missions ; GET /missions ; GET /missions/{id} | Missions | researcher |
 | POST /missions/{id}/estimate | Expected cost and duration range | researcher |
 | POST /missions/{id}/runs | Start | researcher |

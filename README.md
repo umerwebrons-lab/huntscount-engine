@@ -2,7 +2,7 @@
 
 AI-assisted Amazon US private-label research platform.
 
-**Status: milestone 2 in progress (product data).** Accounts, workspaces, roles, invitations and tenant isolation work locally. So does the Profit Lab: unit economics, three cases, sensitivity, cash timeline, risk simulation, saved scenarios and versioned Amazon fee tables. Product checks look up the US duty rate, recall history, public interest over time and exchange rates from four free public sources, each shown as working only after a real call succeeds. There is no Amazon product data or AI research yet.
+**Status: milestone 2 in progress (product data).** Accounts, workspaces, roles, invitations and tenant isolation work locally. So does the Profit Lab: unit economics, three cases, sensitivity, cash timeline, risk simulation, saved scenarios and versioned Amazon fee tables. Product checks look up the US duty rate, recall history, public interest over time and exchange rates from four free public sources, each shown as working only after a real call succeeds. The Product Explorer holds the products you load from your own CSV files or add by ASIN, keeps every load as a dated reading so each product builds a history, and offers watchlists and side-by-side comparison. Nothing is fetched from Amazon yet, and there is no AI research yet.
 
 The shipped Amazon fee tables are drafts copied from Amazon's published pages. Confirm each one against its source under Reference data before relying on a looked-up fee.
 

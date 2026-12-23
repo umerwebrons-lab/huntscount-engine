@@ -21,7 +21,7 @@ Browser ↔ API; API ↔ database; workers ↔ external providers and models; **
 | T7 | Budget exhaustion or runaway loops | Reservation before spend, per-run and per-org caps, step and round limits, rate limits | Fault tests |
 | T8 | Forged or replayed billing webhooks | Signature and timestamp check, unique event ID, fetch authoritative state | Replay tests |
 | T9 | Duplicate job side effects | Idempotency keys, leases | Double-delivery tests |
-| T10 | Malicious uploads | Size and type limits, parse in worker with limits, neutralise spreadsheet formulas on export | Fuzz tests |
+| T10 | Malicious uploads | Built for CSV import: read as text in the browser, limits of about 3 MB, 5,000 rows and 80 columns enforced by the API, parsed as delimited text only, every value typed or refused, text cut to length and rendered as plain text. Nothing in a file is evaluated or followed, and the file itself is not stored. Not built: parsing in a worker; neutralising text that starts with `=`, `+`, `-` or `@` when an export to a spreadsheet is built (no export exists yet) | Tests feed markup, SQL text, formulas, oversized and malformed files; no fuzzing yet |
 | T11 | SSRF | Built: connectors call fixed hosts only, follow no redirects, and place user text only in query parameters or one encoded path segment. No user-supplied URL is ever fetched. Not built: an egress allow-list | Tests assert the hosts called and that a title cannot change the path |
 | T12 | Injection (SQL, command) | ORM and bound parameters; no shell calls with input | SAST |
 | T13 | Session theft | Managed auth, short-lived tokens, secure cookies, MFA for owners and platform admins | Config review |

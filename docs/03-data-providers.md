@@ -13,7 +13,7 @@ The owner decided to use free resources only ([00](00-overview-assumptions-risks
 | Provider | Gives us | State | Why |
 |---|---|---|---|
 | Amazon SP-API (own seller account) | Catalog search with sales ranks, fee estimates at a hypothetical price, competitor offers, gating check, own sales | planned, then `awaiting_credentials` | Free for a private app; needs the owner's Professional account and self-authorisation |
-| CSV import | Any export the owner is entitled to use | `manual_import` | Always available |
+| CSV import | Any export the owner is entitled to use | **built**, `manual_import` | Always available. Nothing is fetched: the user loads a file, matches its columns, and names its source and date ([m2](milestones/m2.md)) |
 | USITC tariff schedule | Base duty rate by HTS number or product words, revision stamp, Chapter 99 headings | **built** (live test passed 2026-12-23) | Free, keyless. Which additional duties apply to a product is **not** in the data |
 | CPSC recalls | Recall history for a product type | **built** (live test passed 2026-12-23) | Free, keyless |
 | openFDA | Recalls for food, cosmetics and devices | planned | Free, keyless |

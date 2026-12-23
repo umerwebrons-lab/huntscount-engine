@@ -1,6 +1,6 @@
 # Hunt Scout Engine AI
 
-Amazon US private-label research SaaS. Current phase: **milestone 2 in progress** (`docs/milestones/m2.md`): data-source framework and four free public sources are built; catalog, CSV import, explorer and the Amazon adapter are next.
+Amazon US private-label research SaaS. Current phase: **milestone 2 in progress** (`docs/milestones/m2.md`): data-source framework, four free public sources, CSV import, Product Explorer, product history, watchlists and compare are built; the Amazon Selling Partner API adapter is next.
 
 Owner decision 2026-12-23: **free resources only** (details in `docs/00-overview-assumptions-risks.md`). Paid data providers, paid model APIs, Redis, Celery and billing are optional extras, never requirements.
 

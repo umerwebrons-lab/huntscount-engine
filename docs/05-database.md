@@ -49,9 +49,10 @@ All tables: `id uuid` (v7), `created_at timestamptz`, `updated_at` where mutable
 | provider_calls (built) | org_id, provider_key, operation, ok, status_code, duration_ms, created_at. One row per real network call; the application role can only insert and read |
 | provider_cache (built) | org_id, provider_key, cache_key (primary key together), payload jsonb, fetched_at, expires_at. Never shared between workspaces |
 | license_policy | cache_ttl, retention, display_allowed, export_allowed, delete_on_termination_days |
-| product | marketplace, asin (unique together), title, brand, category_path |
-| product_snapshot | product_id, provider_key, scope_org_id nullable, retrieved_at, data jsonb, data_class |
-| timeseries_point | product_id, series, ts, value numeric, provider_key, scope_org_id; partitioned by month |
+| products (built) | org_id, marketplace, asin (unique together per workspace), title, brand, category, note, weight_lb, length_in, width_in, height_in; the latest price, rating, review_count, bsr, monthly_sales, monthly_revenue, seller_count; `current jsonb` (for each figure the date and source it came from); observed_on. Current figures are recomputed from the readings, never edited directly |
+| product_imports (built) | org_id, filename, source_label, observed_on, mapping jsonb, row_count, created_count, updated_count, skipped_count, problems jsonb, created_by. The application role can only insert and read |
+| product_snapshots (built; replaces product_snapshot and timeseries_point) | org_id, product_id, source: csv_import, manual, amazon_sp_api; source_label, import_id, observed_on, and the seven figures as typed, checked columns. One row per product, date, source and label; the same key again replaces the figures. Foreign keys include org_id |
+| watchlists, watchlist_items (built) | org_id, name (unique per workspace); watchlist_id, product_id, added_by. Foreign keys include org_id |
 | research_mission | constraints jsonb, constraints_version, depth, spend_cap_usd |
 | research_run | mission_id, status, attempt, resumed_from, budget jsonb, spent jsonb, lease_owner, lease_until, version |
 | run_step | run_id, agent, kind, status, idempotency_key (unique), input_hash, output jsonb, error jsonb, attempts |
