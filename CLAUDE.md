@@ -1,6 +1,6 @@
 # Hunt Scout Engine AI
 
-Amazon US private-label research SaaS. Current phase: **milestone 3 built, milestone 4 next** (`docs/milestones/m3.md`): on top of the product data of milestone 2, research missions run as durable background work (PostgreSQL queue, limits, cancel, resume, retry, questions that need an answer, live events). A mission screens the catalog by category and price with fixed rules; it does not rank or use a model yet. The Amazon adapter has never made a real call (no credentials): never describe it, or a mission step that uses it, as working or verified.
+Amazon US private-label research SaaS. Current phase: **first part of milestone 4 built** (`docs/milestones/m4.md`): research missions run as durable background work (PostgreSQL queue, limits, cancel, resume, retry, questions that need an answer, live events), screen the catalog, then score what fits (the highest landed cost, eight dimensions, range and confidence), argue against each result, and write a report. All by fixed rules: no model. Open in milestone 4: compliance rules and their gate. The scoring profile is uncalibrated judgement: never describe a score as validated. The Amazon adapter has never made a real call (no credentials): never describe it, or a mission step that uses it, as working or verified.
 
 Owner decision 2026-12-23: **free resources only** (details in `docs/00-overview-assumptions-risks.md`). Paid data providers, paid model APIs, Redis, Celery and billing are optional extras, never requirements.
 
@@ -23,7 +23,7 @@ Start with `docs/00-overview-assumptions-risks.md`, then read only the document 
 
 ## Architecture in brief
 
-Next.js web; FastAPI modular monolith; PostgreSQL, pgvector, SQLAlchemy, Alembic; background work on a PostgreSQL-backed queue; custom durable orchestrator that completes a mission with no model; optional model gateway (any OpenAI-compatible endpoint, or Anthropic). `finance` and `scoring` are pure. Only `providers` calls data vendors; only `gateway` calls model vendors.
+Next.js web; FastAPI modular monolith; PostgreSQL, pgvector, SQLAlchemy, Alembic; background work on a PostgreSQL-backed queue; custom durable orchestrator that completes a mission with no model; optional model gateway (any OpenAI-compatible endpoint, or Anthropic). `finance` and `scoring` are pure. A product's cost limit is worked out by running the finance engine (`research/economics.py`), never by a second set of fee sums. Every sentence a mission writes cites stored evidence by key, and a citation that does not resolve removes the sentence. Only `providers` calls data vendors; only `gateway` calls model vendors.
 
 Web: money arrives as text. The browser never calculates a financial result; it only formats the server's figures (`apps/web/src/lib/decimal.ts`), shortening some for display (whole dollars, one-decimal percentages). Charts may use floats for positions and axis labels only.
 

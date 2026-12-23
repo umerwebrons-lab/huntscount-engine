@@ -43,7 +43,7 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 | POST /watchlists ; PATCH/DELETE /watchlists/{id} ; PUT/DELETE /watchlists/{id}/items/{asin} | Manage lists and their products (built) | researcher |
 | POST /imports/preview | Reads a file's columns and suggests which field each fills. Stores nothing (built) | researcher |
 | POST /imports ; GET /imports | Import a file with its column matching, source name and date; the 20 most recent imports with their problem reports (built) | researcher ; viewer |
-| POST /missions/estimate | What a mission with this body would do now: products that fit today, products left out by reason, stages, and ranges for steps, calls and seconds; `blockers` when it could not start. Starts and stores nothing (built) | researcher |
+| POST /missions/estimate | What a mission with this body would do now: products that fit today, products left out by reason, stages, and ranges for steps, calls and seconds; `blockers` when it could not start; `ranking` with how many of the products that fit would be ranked, what stops ranking, and the planning figures left to defaults. Starts and stores nothing (built) | researcher |
 | POST /missions | Creates the mission and starts its first run; answers 201 with the mission and its runs. 409 `mission_blocked` when it could do nothing (built) | researcher |
 | GET /missions ; GET /missions/{id} | The newest 100 missions, each with its runs newest first (built) | viewer |
 | DELETE /missions/{id} | Deletes a mission with its runs. 409 `run_active` while a run is unfinished (built) | researcher |
@@ -53,8 +53,11 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 | POST /runs/{id}/resume | A paused run continues with raised limits (409 `limit_lowered`); a failed, cancelled or partly completed run gets a new attempt (409 `not_latest`, `not_resumable`) (built) | researcher |
 | POST /steps/{id}/retry | New attempt for a step that failed finally (409 `step_not_failed`, `run_active`) (built) | researcher |
 | POST /runs/{id}/approvals/{approval_id} | `{decision: approve or reject, note}` on a proposed constraint change (409 `already_decided`, `approval_expired`) (built) | researcher |
-| GET /runs/{id}/opportunities ; GET /opportunities/{id} | Ranked results | viewer |
-| GET /opportunities/{id}/evidence | Citations | viewer |
+| GET /runs/{id}/opportunities | What the run found: ranked results best first, then those that need more evidence, then those left out. Each with score, lowest and highest, confidence, verdict, highest landed cost, the reason it is not ranked, and its doubts counted by weight. Also the scoring profile and the counts by status (built) | viewer |
+| GET /opportunities/{id} | One result whole: the parts of its score with the figures behind each, gates, the cost limit and its breakdown, findings, the case against, what would change it, the plan, and its evidence (built) | viewer |
+| GET /opportunities/{id}/evidence | The evidence alone, in the order it was gathered (built) | viewer |
+| GET /runs/{id}/report | The run as one document, `schema_version` 1: what the report is not, what was asked, ranked and unranked results, notes. Read from what the run stored; nothing is scored again. 409 `report_not_ready` unless the run completed, fully or with gaps (built) | viewer |
+| GET /runs/{id}/report/csv | The same results as a UTF-8 file with a byte order mark and a download name. A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe (built) | viewer |
 | POST /finance/calculate | Stateless calculation (built) | viewer |
 | POST /finance/scenarios | Conservative, base and optimistic cases (built) | viewer |
 | POST /finance/sensitivity ; POST /finance/cashflow | One-driver ranges, break-even levels, optional two-driver grid; cash timeline and budget check (built) | viewer |
@@ -65,7 +68,7 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 | GET /reference-tables ; GET /reference-tables/{id} ; GET /reference-templates | Fee and customs tables, and the shipped draft templates (built) | viewer |
 | POST /reference-tables ; PUT/DELETE /reference-tables/{id} ; POST /reference-tables/{id}/verify, /retire ; POST /reference-templates/{slug}/import | Manage tables. Only drafts can be changed or deleted (built) | admin |
 | CRUD /suppliers, /quotes ; POST /quotes/compare | Sourcing | researcher |
-| POST /runs/{id}/reports ; GET /reports/{id} ; GET /reports/{id}/export?format=pdf | Reports (no raw provider data dumps) | researcher |
+| POST /runs/{id}/reports ; GET /reports/{id} ; GET /reports/{id}/export?format=pdf | Not built, and not planned as written: the report is `GET /runs/{id}/report` above, and a PDF is the report page printed from the browser | |
 | GET /usage?from=&to=&group_by= | Usage and cost | viewer |
 | GET /billing ; POST /billing/checkout | Subscription | owner |
 | POST /webhooks/billing | Signature-verified | none (signature) |
@@ -106,13 +109,13 @@ POST /api/v1/missions            (Idempotency-Key: optional)
  "limits":{"provider_calls":20,"minutes":10,"steps":40}}
 ```
 
-`POST /missions/estimate` takes the same body. Money and rates are strings; a JSON float is refused. `constraints` also accepts `objective`, `sourcing_countries`, `ads_share`, `return_rate` and `landed_cost_share`. `limits` is optional and each part of it too; without it the depth decides. `keywords` are search words for Amazon's catalog, at most 5, used only by a standard or deep mission in a workspace whose Amazon account is connected.
+`POST /missions/estimate` takes the same body. Money and rates are strings; a JSON float is refused. `constraints` also accepts `objective`, `sourcing_countries`, `ads_share`, `return_rate`, `first_order_units` (1 to 1,000,000) and `landed_cost_share`. `limits` is optional and each part of it too; without it the depth decides. `keywords` are search words for Amazon's catalog, at most 5, used only by a standard or deep mission in a workspace whose Amazon account is connected.
 
-Today a mission uses `categories_include`, `categories_exclude`, `price_min`, `price_max`, `keywords` and the limits. The other constraints are stored with it and take effect in milestone 4.
+A mission screens with `categories_include`, `categories_exclude`, `price_min` and `price_max`, searches with `keywords`, and scores with `capital_usd`, `target_margin_after_ads`, `ads_share` (default 0.12), `return_rate` (default 0.05), `first_order_units` (default 500) and `risk_tolerance` (how much thin evidence costs a result's place in the order). `landed_cost_share` is the owner's own guess: it is shown beside the cost limit and changes no score. `fulfilment` must be `FBA` for anything to be ranked. `max_lead_days`, `sourcing`, `sourcing_countries` and `objective` are stored and have no effect yet.
 
 ## SSE events
 
-Built: `run.status`, `step.started`, `step.completed`, `step.failed`, `strategy.revised`, `approval.required`, `approval.decided`, `budget.updated`. Not sent yet: `step.progress`, `opportunity.updated`.
+Built: `run.status`, `step.started`, `step.completed`, `step.failed`, `strategy.revised`, `approval.required`, `approval.decided`, `budget.updated`. Not sent: `step.progress`, `opportunity.updated` (results are written in one step and read when the run has its result).
 
 Each event: `id` = per-run sequence number, `event` = its type, `data` = `{run_id, seq, at, payload}`. A client reconnects with `Last-Event-ID` (or `?after=`) and receives everything after that number, oldest first. When the run has finished and every event has been sent, the stream sends `event: end` and closes. An open stream sends a comment line every 15 seconds and closes itself after 10 minutes; the client reconnects, and membership is checked again.
 

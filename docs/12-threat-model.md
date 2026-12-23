@@ -21,7 +21,7 @@ Browser ↔ API; API ↔ database; workers ↔ external providers and models; **
 | T7 | Budget exhaustion or runaway loops | Built for missions: a step's share of the limits (steps, calls to data sources, rounds, working time) is reserved before it runs and settled after; a limit pauses the run; the step limit ends a planner that never finishes; one unfinished run per mission. Not built: caps per workspace, and spend caps, since nothing is charged for | Fault tests: pause at each limit, a planner loop, calls counted exactly |
 | T8 | Forged or replayed billing webhooks | Signature and timestamp check, unique event ID, fetch authoritative state | Replay tests |
 | T9 | Duplicate job side effects | Built: a unique key per step (run, kind, input); a lease on the run with a heartbeat; a worker that lost its lease has its result discarded; an optional `Idempotency-Key` on starting a mission | Tests: a worker that dies mid-step, a stale worker's late result, the same key twice |
-| T10 | Malicious uploads | Built for CSV import: read as text in the browser, limits of about 3 MB, 5,000 rows and 80 columns enforced by the API, parsed as delimited text only, every value typed or refused, text cut to length and rendered as plain text. Nothing in a file is evaluated or followed, and the file itself is not stored. Not built: parsing in a worker; neutralising text that starts with `=`, `+`, `-` or `@` when an export to a spreadsheet is built (no export exists yet) | Tests feed markup, SQL text, formulas, oversized and malformed files; no fuzzing yet |
+| T10 | Malicious uploads | Built for CSV import: read as text in the browser, limits of about 3 MB, 5,000 rows and 80 columns enforced by the API, parsed as delimited text only, every value typed or refused, text cut to length and rendered as plain text. Nothing in a file is evaluated or followed, and the file itself is not stored. Built for the report file: a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is written with a leading apostrophe, so a spreadsheet shows it as text. Not built: parsing in a worker | Tests feed markup, SQL text, formulas, oversized and malformed files; a formula in a title is followed from import to the exported file; no fuzzing yet |
 | T11 | SSRF | Built: connectors call fixed hosts only, follow no redirects, and place user text only in query parameters or one encoded path segment. No user-supplied URL is ever fetched. Not built: an egress allow-list | Tests assert the hosts called and that a title cannot change the path |
 | T12 | Injection (SQL, command) | ORM and bound parameters; no shell calls with input | SAST |
 | T13 | Session theft | Managed auth, short-lived tokens, secure cookies, MFA for owners and platform admins | Config review |
@@ -39,6 +39,14 @@ Browser ↔ API; API ↔ database; workers ↔ external providers and models; **
 - Events and constraint changes are insert-and-read only for the application role. Every decision on a question, and every start, cancel, resume, retry and delete, is in the audit log.
 - The engine cannot change a constraint without an approved question. It has no tool for outreach, purchase or any other outside action (T16).
 - A worker's lease name is a process number and a random suffix: no host or user name is stored.
+
+## Opportunities and reports (milestone 4)
+
+- Results, evidence, the report and the report file are readable by a viewer of the workspace and by nobody else: all five routes and both tables are in the isolation checks.
+- Evidence cannot be updated by the application role. A step that is done again removes its own rows and writes new ones.
+- A finding that cites evidence which does not exist is removed before it is stored as checked, and counted. Any future model output must pass the same check (T5).
+- The report file's name is built by the server. The web proxy forwards `Content-Disposition` and passes the bytes through unchanged; it still refuses any path segment that contains a dot.
+- Scores are labelled uncalibrated wherever they appear, and the report opens with what it is not: no supplier was asked, no compliance or IP check was made, sales are estimates.
 
 ## Privacy and data rights
 

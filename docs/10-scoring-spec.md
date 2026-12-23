@@ -2,6 +2,8 @@
 
 Pure, deterministic and versioned. A published profile is immutable; changes create a new version and old results keep theirs.
 
+**Built in milestone 4** as profile `v1-uncalibrated` (`apps/api/src/huntscout/modules/scoring/`). The sections below are the design; where the built profile differs, [As built](#as-built-v1-uncalibrated) at the end says how and why.
+
 ## Order of evaluation
 
 1. Hard gates
@@ -68,6 +70,29 @@ Sort ranked items by `score × (0.7 + 0.3 × confidence)`; always display score 
 ## Explainability
 
 Each result stores metric values, curve outputs, weights, gates, evidence IDs and the profile version. The UI shows a contribution breakdown and "what would change this score".
+
+## As built: v1-uncalibrated
+
+| Design above | Built | Why |
+|---|---|---|
+| Six hard gates | One: no landed cost leaves the margin wanted (`excluded`). The `blocked` outcome exists in the engine and nothing raises it yet | Capital is a limit on the cost of a first order, not a gate: there is no quote or order quantity to test. Compliance rules are not built |
+| Profitability from margin after ads, unit ROI, CM2 | The highest landed cost as a share of the price (0.6) and the profit a unit at that cost (0.4) | Margin and ROI need a product cost nobody has. See [milestone 4](milestones/m4.md) |
+| Demand from niche units, trend, keywords | Units a month on the listing (0.7), change over 90 days (0.3) | Listings are not grouped into niches; no keyword data |
+| Competition from top sellers' median reviews, concentration, Amazon as seller, new entrants | Reviews on the listing (0.45), revenue a month for each review (0.35), the largest brand's share of the catalog's category (0.20) | The catalog is what the owner loaded, not a ranked list of sellers |
+| Differentiation from complaints, rating gap, whitespace | Star rating alone | No review text is read |
+| Sourcing from quotes, MOQ, lead time, suppliers | Best quote against the highest landed cost. Unknown for every result until quotes exist | Milestone 5 |
+| Stability from volatility, seasonality, history length | How much the price moves (0.5) and the sales rank moves (0.5), from at least three readings over 30 days | Seasonality needs a year of readings |
+| Compliance from certification burden, recalls, IP flags | Rules the product falls under (0.7), recalls in five years (0.3). Unknown for every result: not built | Next part of milestone 4 |
+| Capital from peak capital, recovery time, turnover | A first order as a share of the capital | The cash timeline needs a product cost |
+| Freshness half-lives: price and rank 14, quotes 45, tariffs 30 | 14 days for the cost limit, profit, volatility and capital; 45 for quotes; 30 otherwise; rules do not age | |
+| Rank by `score × (0.7 + 0.3 × confidence)` | `score × (1 − s + s × confidence)`, with `s` 0.5, 0.3 or 0.15 for a risk tolerance of low, medium or high | The mission's risk tolerance needed an effect. Medium is the design's formula |
+| `user_supplied` 0.85 only for a quote with a document | 0.85 for any figure the owner entered or imported as their own | No documents are stored yet |
+
+Unchanged from the design: the weights of the eight dimensions; unknown dimensions counting 35, 0 and 100; `insufficient_evidence` below 0.65 of known weight or without demand or profitability; the class weights; one source 0.85, two 1.00; the bands; confidence as class × freshness × corroboration × completeness.
+
+A dimension is unknown when a metric it needs is missing. Its other metrics are then not scored either. Within a known dimension, the points come from the metrics that are known, each weighted by its share among them: a missing optional metric never lowers the points. Class, freshness and corroboration are worked out for each metric; completeness is the share of the dimension's metric weight that was measured, and it multiplies the dimension's confidence.
+
+Tests: 33 for the engine. Properties: scores, ranges and confidence stay in bounds; the same inputs always give the same result; a gate always wins; learning more never widens the range. The rest are worked cases.
 
 ## Calibration (later)
 
