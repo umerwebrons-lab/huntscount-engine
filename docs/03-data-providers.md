@@ -6,6 +6,24 @@ Evidence level: **A** = read on the provider's or authority's own page; **B** = 
 
 Connector states: `planned`, `awaiting_credentials`, `verified_live`, `manual_import`, `disabled`. A connector reaches `verified_live` only after a contract test against the real service. **Nothing is `verified_live` today.**
 
+## Free-source plan (2026-12-23)
+
+The owner decided to use free resources only ([00](00-overview-assumptions-risks.md)). The verified facts are in [research/2026-12-23-free-sources.md](research/2026-12-23-free-sources.md). Where that note and the matrix below disagree, the note is newer.
+
+| Provider | Gives us | State | Why |
+|---|---|---|---|
+| Amazon SP-API (own seller account) | Catalog search with sales ranks, fee estimates at a hypothetical price, competitor offers, gating check, own sales | planned, then `awaiting_credentials` | Free for a private app; needs the owner's Professional account and self-authorisation |
+| CSV import | Any export the owner is entitled to use | `manual_import` | Always available |
+| USITC tariff schedule | Base duty rate by HTS number, revision stamp | planned | Free, keyless. Additional duties (Section 301 and others) are **not** in the data |
+| CPSC recalls, openFDA | Recall history for a product type | planned | Free, keyless |
+| Wikimedia pageviews | Interest and seasonality proxy | planned | Free, CC0; needs a descriptive User-Agent |
+| Frankfurter | Exchange rates for supplier quotes | planned | Free, keyless |
+| Federal Register | Tariff notices | planned | Free, keyless |
+| USPTO TSDR | Trademark status by serial number | planned | Free key; no text search exists |
+| Keepa | History and discovery | `disabled` | Paid; optional later |
+| Product Advertising API | | `disabled` | Retired by Amazon; successor not licensed for research |
+| eBay Browse, Google Trends | | `disabled` | Partner-only with a licence that forbids price modelling; alpha by application only |
+
 ## Matrix
 
 | Provider | Gives us | Access and auth | Cost | Storage and redistribution | Ev. | MVP state |

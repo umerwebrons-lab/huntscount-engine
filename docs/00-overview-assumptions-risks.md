@@ -55,6 +55,21 @@ Status: planning draft, awaiting owner review. Research date: 2026-12-05. No app
 | Q4 | Amazon Brand Registry | Not enrolled | Brand Analytics cannot be tested; it stays disabled. |
 | Q5 | Monthly development budget | Keepa entry plan plus up to USD 100 for AI | Hard monthly model-spend cap of USD 100 in development, enforced by the gateway. |
 
+## Owner decision (2026-12-23): free resources only
+
+The owner will use the product for their own Amazon private-label business and asked that every function be met with free resources. This overrides Q2 and Q5 above and several defaults:
+
+| Area | Before | Now |
+|---|---|---|
+| Product data | Keepa (paid) as the backbone | Amazon Selling Partner API on the owner's own seller account (free), CSV imports, and history built from the owner's own tracked snapshots. Keepa stays an optional adapter, off by default. |
+| AI models | Anthropic API with a USD 100 monthly cap | Missions must complete with **no** model (deterministic director and analysis). A model adds narrative when one is connected: a local model or a free tier through an OpenAI-compatible adapter; Anthropic stays supported for when credentials exist. |
+| Queue | Redis and Celery in Linux containers | A PostgreSQL-backed worker (`for update skip locked`), which also runs on the Windows development machine. |
+| Government and reference data | Planned P1 | USITC tariff schedule, CPSC recalls, openFDA, Federal Register, Wikimedia pageviews and Frankfurter exchange rates: all free and keyless. |
+| Billing | Stripe after beta | Not built. Entitlements stay configurable. |
+| Hosting | Managed services | Runs locally; any hosting choice must be free-tier. |
+
+Verification of each source is in [research/2026-12-23-free-sources.md](research/2026-12-23-free-sources.md). One point needs the owner's own reading before relying on Amazon API data for product selection: clause 4.5 of Amazon's Acceptable Use Policy ("Do not use insights about Amazon's business for your own business purposes").
+
 ## Open question
 
 | ID | Question | Default |
