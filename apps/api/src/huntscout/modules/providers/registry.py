@@ -96,11 +96,14 @@ PROVIDERS: tuple[Provider, ...] = (
         key="csv_import",
         name="Your own files (CSV import)",
         gives="Any product list or export you are entitled to use.",
-        kind="planned",
+        kind="manual",
         cost="Free",
         terms="You are responsible for the right to use what you import.",
         docs_url="",
-        note="Not built yet.",
+        note=(
+            "Load a file under Product Explorer, Import a file. Each import is kept as a dated "
+            "reading, so a newer file builds a history. Nothing is fetched on its own."
+        ),
     ),
     Provider(
         key="keepa",

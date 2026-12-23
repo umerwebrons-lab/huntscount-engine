@@ -51,6 +51,21 @@ ORG_ROUTES: list[tuple[str, str, dict[str, str] | None]] = [
     ("GET", "/api/v1/lookups/recalls", None),
     ("GET", "/api/v1/lookups/fx", None),
     ("GET", "/api/v1/lookups/interest", None),
+    ("POST", "/api/v1/imports/preview", {}),
+    ("POST", "/api/v1/imports", {}),
+    ("GET", "/api/v1/imports", None),
+    ("GET", "/api/v1/products", None),
+    ("POST", "/api/v1/products", {}),
+    ("GET", "/api/v1/products/{asin}", None),
+    ("PATCH", "/api/v1/products/{asin}", {}),
+    ("DELETE", "/api/v1/products/{asin}", None),
+    ("POST", "/api/v1/products/{asin}/snapshots", {}),
+    ("GET", "/api/v1/watchlists", None),
+    ("POST", "/api/v1/watchlists", {}),
+    ("PATCH", "/api/v1/watchlists/{watchlist_id}", {}),
+    ("DELETE", "/api/v1/watchlists/{watchlist_id}", None),
+    ("PUT", "/api/v1/watchlists/{watchlist_id}/items/{asin}", None),
+    ("DELETE", "/api/v1/watchlists/{watchlist_id}/items/{asin}", None),
 ]
 NOT_ORG_SCOPED = {
     "/api/v1/me",
@@ -84,6 +99,7 @@ def test_outsider_gets_404(client, register, method, path, body):
     org_a = alice.create_org("A")
     mallory.create_org("M")
     url = path.replace("{user_id}", alice.user_id()).replace("{slug}", "amazon-us-storage-2026")
+    url = url.replace("{asin}", "B000000000")
     url = re.sub(r"\{\w+\}", ANY_ID, url)
     response = client.request(method, url, json=body, headers=mallory.headers(org_a))
     assert response.status_code == 404, response.text
@@ -118,6 +134,11 @@ def test_database_enforces_isolation_without_application_filters(client, registe
         "provider_connections",
         "provider_calls",
         "provider_cache",
+        "products",
+        "product_imports",
+        "product_snapshots",
+        "watchlists",
+        "watchlist_items",
     )
     with engine.connect() as conn:
         for table in tables:

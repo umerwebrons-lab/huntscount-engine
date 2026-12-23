@@ -454,7 +454,7 @@ def test_no_source_is_called_live_before_a_real_call_succeeds(team):
         "frankfurter": "unverified",
         "wikimedia_pageviews": "unverified",
         "amazon_sp_api": "planned",
-        "csv_import": "planned",
+        "csv_import": "manual_import",
         "keepa": "disabled",
         "amazon_pa_api": "disabled",
         "google_trends": "disabled",
