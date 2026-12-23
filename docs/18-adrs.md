@@ -8,6 +8,8 @@ All **Proposed** until the owner approves.
 ## ADR-002 Custom durable orchestrator instead of LangGraph
 **Context:** runs need budgets, approvals, idempotency, tenant isolation, audit and resume, all of which are domain data we must store anyway. The flow is a staged DAG chosen by one director. **Decision:** a small state machine on PostgreSQL with Celery. **Consequences:** we own recovery logic and must test it hard; no second source of truth. **Revisit if:** graphs become deeply dynamic or we need features we are re-implementing.
 
+**Update 2026-12-23:** built in milestone 3 without Celery; see ADR-012.
+
 ## ADR-003 Provider-independent model gateway, Anthropic first
 **Decision:** all model calls go through one interface with task-class routing, schema validation, budgets and usage records. **Consequences:** we call the Messages API and host our own loop, which gives control over tools and budgets; provider-specific features stay inside the adapter. Anthropic's hosted Managed Agents is not used because run state, budgets and tenancy live in our database.
 
@@ -34,3 +36,10 @@ All **Proposed** until the owner approves.
 
 ## ADR-011 Stripe billing behind an adapter
 **Context:** the business is registered in the United States (owner, 2026-12-05). **Decision:** Stripe for payments; entitlements and metering stay in our database. **Consequences:** payments can ship after beta without reworking limits; sales tax handling must be decided before charging. **Rejected for now:** a merchant-of-record provider.
+
+## ADR-012 PostgreSQL as the queue; the worker inside the API by default
+**Status:** accepted with the owner's free-resources decision of 2026-12-23; built in milestone 3. Replaces the Celery and Redis parts of ADR-001 and ADR-002.
+**Context:** Redis and Celery need Linux containers, which the development machine does not have, and a second store that can disagree with the run state. The product has one owner and a handful of missions at a time.
+**Decision:** a table `run_queue` holds one row per unfinished run. A worker claims the next due row with `for update skip locked`, holds it by a lease of 120 seconds renewed at every step, and does one step at a time. By default the worker is a thread started with the API (`HS_WORKER=inline`); it can run as its own process instead.
+**Consequences:** nothing to install or pay for; a run and its place in the queue change in one transaction, so no reaper or sweeper is needed. The queue table is the one tenant-related table outside row-level security and therefore holds identifiers and times only. An idle worker looks at the queue once a second, and a worker works on one run at a time, so missions take turns unless more workers are started.
+**Revisit if:** many workspaces run missions at once, or steps need to run in parallel within a run.

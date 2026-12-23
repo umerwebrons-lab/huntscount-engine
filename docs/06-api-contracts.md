@@ -8,7 +8,7 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 - Money and rates are **strings** (`"29.99"`, `"0.15"`).
 - Timestamps are RFC 3339 UTC.
 - Cursor pagination: `?cursor=&limit=` → `{items, next_cursor}`.
-- `Idempotency-Key` required on POSTs that spend money or start work.
+- `Idempotency-Key` on POSTs that spend money or start work. Built for `POST /missions`, where it is optional (8 to 80 characters): the same key returns the first mission instead of starting a second.
 - Errors use problem details: `{type, title, status, detail, code, request_id, errors[]}`.
 - Another tenant's resource returns 404.
 
@@ -43,13 +43,16 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 | POST /watchlists ; PATCH/DELETE /watchlists/{id} ; PUT/DELETE /watchlists/{id}/items/{asin} | Manage lists and their products (built) | researcher |
 | POST /imports/preview | Reads a file's columns and suggests which field each fills. Stores nothing (built) | researcher |
 | POST /imports ; GET /imports | Import a file with its column matching, source name and date; the 20 most recent imports with their problem reports (built) | researcher ; viewer |
-| POST /missions ; GET /missions ; GET /missions/{id} | Missions | researcher |
-| POST /missions/{id}/estimate | Expected cost and duration range | researcher |
-| POST /missions/{id}/runs | Start | researcher |
-| GET /runs/{id} ; GET /runs/{id}/steps | Status | viewer |
-| GET /runs/{id}/events | SSE | viewer |
-| POST /runs/{id}/cancel, /resume ; POST /steps/{id}/retry | Control | researcher |
-| POST /runs/{id}/approvals/{approval_id} | Approve or reject a proposed constraint change | researcher |
+| POST /missions/estimate | What a mission with this body would do now: products that fit today, products left out by reason, stages, and ranges for steps, calls and seconds; `blockers` when it could not start. Starts and stores nothing (built) | researcher |
+| POST /missions | Creates the mission and starts its first run; answers 201 with the mission and its runs. 409 `mission_blocked` when it could do nothing (built) | researcher |
+| GET /missions ; GET /missions/{id} | The newest 100 missions, each with its runs newest first (built) | viewer |
+| DELETE /missions/{id} | Deletes a mission with its runs. 409 `run_active` while a run is unfinished (built) | researcher |
+| GET /runs/{id} | The run with its steps, questions, constraint changes, limits, what was used and `last_seq` (built) | viewer |
+| GET /runs/{id}/events | Server-Sent Events, below (built) | viewer |
+| POST /runs/{id}/cancel | 409 `run_finished` when there is nothing to cancel (built) | researcher |
+| POST /runs/{id}/resume | A paused run continues with raised limits (409 `limit_lowered`); a failed, cancelled or partly completed run gets a new attempt (409 `not_latest`, `not_resumable`) (built) | researcher |
+| POST /steps/{id}/retry | New attempt for a step that failed finally (409 `step_not_failed`, `run_active`) (built) | researcher |
+| POST /runs/{id}/approvals/{approval_id} | `{decision: approve or reject, note}` on a proposed constraint change (409 `already_decided`, `approval_expired`) (built) | researcher |
 | GET /runs/{id}/opportunities ; GET /opportunities/{id} | Ranked results | viewer |
 | GET /opportunities/{id}/evidence | Citations | viewer |
 | POST /finance/calculate | Stateless calculation (built) | viewer |
@@ -93,17 +96,25 @@ Errors: `404 not_found_at_source` (the source has nothing by that name), `502 so
 ## Create mission
 
 ```json
-POST /api/v1/missions
-{"name":"Kitchen under 15k","depth":"standard","spend_cap_usd":"5.00",
+POST /api/v1/missions            (Idempotency-Key: optional)
+{"name":"Kitchen under 15k","depth":"standard",
  "constraints":{"capital_usd":"15000","risk_tolerance":"low",
   "categories_include":["Home & Kitchen"],"categories_exclude":["Grocery"],
   "price_min":"18","price_max":"60","target_margin_after_ads":"0.18",
-  "max_lead_days":60,"sourcing":"any","fulfilment":"FBA"}}
+  "max_lead_days":60,"sourcing":"any","fulfilment":"FBA",
+  "keywords":["garlic press"]},
+ "limits":{"provider_calls":20,"minutes":10,"steps":40}}
 ```
+
+`POST /missions/estimate` takes the same body. Money and rates are strings; a JSON float is refused. `constraints` also accepts `objective`, `sourcing_countries`, `ads_share`, `return_rate` and `landed_cost_share`. `limits` is optional and each part of it too; without it the depth decides. `keywords` are search words for Amazon's catalog, at most 5, used only by a standard or deep mission in a workspace whose Amazon account is connected.
+
+Today a mission uses `categories_include`, `categories_exclude`, `price_min`, `price_max`, `keywords` and the limits. The other constraints are stored with it and take effect in milestone 4.
 
 ## SSE events
 
-`run.status`, `step.started`, `step.progress`, `step.completed`, `step.failed`, `strategy.revised`, `approval.required`, `budget.updated`, `opportunity.updated`. Each: `id` = per-run sequence number, `data` = `{run_id, seq, at, payload}`. Clients reconnect with `Last-Event-ID`.
+Built: `run.status`, `step.started`, `step.completed`, `step.failed`, `strategy.revised`, `approval.required`, `approval.decided`, `budget.updated`. Not sent yet: `step.progress`, `opportunity.updated`.
+
+Each event: `id` = per-run sequence number, `event` = its type, `data` = `{run_id, seq, at, payload}`. A client reconnects with `Last-Event-ID` (or `?after=`) and receives everything after that number, oldest first. When the run has finished and every event has been sent, the stream sends `event: end` and closes. An open stream sends a comment line every 15 seconds and closes itself after 10 minutes; the client reconnects, and membership is checked again.
 
 ## Calculate
 

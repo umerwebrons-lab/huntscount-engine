@@ -4,6 +4,8 @@
 
 A modular monolith (one Python codebase, one web app) with research workers that scale separately. See [ADR-001](18-adrs.md).
 
+**As built (milestone 3):** there is no Redis and no Celery. The queue is a table in PostgreSQL, and the research worker runs as a thread inside the API by default or as its own process ([ADR-012](18-adrs.md), [08](08-workflow-state-machine.md)). There is no model gateway yet: a mission completes without a model. The diagram below is the first plan and is kept for the parts not built yet.
+
 ```mermaid
 flowchart LR
   B[Browser] --> W[Next.js web]
@@ -30,12 +32,12 @@ flowchart LR
 | Web | Next.js, TypeScript, Tailwind, shadcn/ui, TanStack Table and Query, ECharts | API types generated from OpenAPI |
 | API | Python 3.13+, FastAPI, Pydantic v2 | |
 | Data | PostgreSQL 17+, pgvector, SQLAlchemy 2, Alembic | |
-| Queue | Celery with Redis | Workers run in Linux containers (Celery does not support Windows natively) |
+| Queue | Built: table `run_queue` in PostgreSQL, claimed with `for update skip locked` | Planned first as Celery with Redis; changed under the free-resources decision. `HS_WORKER=inline` (default) runs the worker in the API; `HS_WORKER=off` plus `python -m huntscout.modules.research.worker` runs it apart |
 | Orchestration | Custom Postgres-backed state machine | [ADR-002](18-adrs.md) |
 | Models | Internal gateway, Anthropic first | [ADR-003](18-adrs.md) |
 | Embeddings | Separate adapter (Anthropic has no embeddings endpoint); local model or hosted provider | Decide at keyword milestone |
 | Auth | Managed OIDC provider with organisations | [ADR-005](18-adrs.md) |
-| Realtime | Server-Sent Events backed by an event table | Replayable with `Last-Event-ID` |
+| Realtime | Built: Server-Sent Events backed by an event table | Replayable with `Last-Event-ID`; the web proxy passes the stream through unbuffered |
 | Observability | OpenTelemetry, Sentry, structured JSON logs | |
 
 ## Repository layout
@@ -48,7 +50,7 @@ apps/api/src/huntscout/
     identity/ billing/ providers/ catalog/ research/
     agents/ scoring/ finance/ sourcing/ compliance/ reports/ usage/
   gateway/                model gateway
-  workers/                celery app and tasks
+  modules/research/worker.py   the queue worker (no separate workers/ package was needed)
 apps/api/tests/
 packages/api-client/      generated TypeScript types
 infra/                    docker compose, Dockerfiles, deploy config

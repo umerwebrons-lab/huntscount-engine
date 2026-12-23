@@ -53,11 +53,13 @@ All tables: `id uuid` (v7), `created_at timestamptz`, `updated_at` where mutable
 | product_imports (built) | org_id, filename, source_label, observed_on, mapping jsonb, row_count, created_count, updated_count, skipped_count, problems jsonb, created_by. The application role can only insert and read |
 | product_snapshots (built; replaces product_snapshot and timeseries_point) | org_id, product_id, source: csv_import, manual, amazon_sp_api; source_label, import_id, observed_on, and the seven figures as typed, checked columns. One row per product, date, source and label; the same key again replaces the figures. Foreign keys include org_id |
 | watchlists, watchlist_items (built) | org_id, name (unique per workspace); watchlist_id, product_id, added_by. Foreign keys include org_id |
-| research_mission | constraints jsonb, constraints_version, depth, spend_cap_usd |
-| research_run | mission_id, status, attempt, resumed_from, budget jsonb, spent jsonb, lease_owner, lease_until, version |
-| run_step | run_id, agent, kind, status, idempotency_key (unique), input_hash, output jsonb, error jsonb, attempts |
-| run_event | run_id, seq (unique per run), type, payload |
-| strategy_revision | run_id, strategy, before jsonb, after jsonb, reason, evidence_ids, approved_by nullable |
+| research_missions (built) | org_id, name, depth: quick, standard, deep; constraints jsonb, constraints_version, limits jsonb (the limits the user changed), spend_cap_usd, idempotency_key (unique per workspace when given), created_by |
+| research_runs (built) | org_id, mission_id, attempt (unique per mission), resumed_from, status (one of twelve, checked), status_reason, constraints jsonb (the run's own copy, changed only by an approved question), budget jsonb, spent jsonb, result jsonb, version, event_seq, retry_at, started_by, started_at, finished_at. A partial unique index allows one unfinished run per mission |
+| run_steps (built) | org_id, run_id, position, stage, kind, title, critical, status: pending, running, succeeded, failed_final, skipped, cancelled; input jsonb, input_hash, idempotency_key (unique per workspace), output jsonb, error jsonb, attempts, reused_from, available_at, started_at, finished_at |
+| run_events (built) | org_id, run_id, seq (primary key together with run_id), type, payload jsonb, at. The application role can only insert and read |
+| run_approvals (built) | org_id, run_id, kind, title, reason, proposal jsonb, evidence jsonb, status: pending, approved, rejected, expired; note, expires_at, decided_by, decided_at |
+| strategy_revisions (built) | org_id, run_id, approval_id, before jsonb, after jsonb, reason, approved_by. The application role can only insert and read |
+| run_queue (built) | run_id (primary key, removed with its run), org_id, available_at, lease_owner, lease_until. **The one table with a workspace column and no row-level security:** a worker must find the next run before it knows the workspace. It holds identifiers and times only, and a test pins its columns |
 | evidence | run_id, source_type, provider_key, source_ref, retrieved_at, data_class, content_hash, payload jsonb, trusted boolean default false |
 | finding | opportunity_id, statement, metric jsonb, data_class, confidence numeric, materiality, validation_status |
 | scoring_profile | version, weights jsonb, curves jsonb, gates jsonb; immutable once used |
@@ -72,7 +74,7 @@ All tables: `id uuid` (v7), `created_at timestamptz`, `updated_at` where mutable
 
 ## Rules
 
-- **Isolation:** row-level security on every tenant table, policy `org_id = current_setting('app.org_id')::uuid`. The application role cannot bypass it. Child tables carry `org_id` too, with composite foreign keys preventing cross-tenant references.
+- **Isolation:** row-level security on every tenant table, policy `org_id = current_setting('app.org_id')::uuid`. The application role cannot bypass it. A test fails the build if a table with `org_id` lacks it; the only listed exception is `run_queue` (above). Child tables carry `org_id` too, with composite foreign keys preventing cross-tenant references.
 - **Shared product cache:** data fetched with a platform credential may be shared (`scope_org_id is null`) if the licence policy allows. Data fetched with a customer's own key stays scoped to that organisation.
 - **Money:** `numeric(18,6)`; currency column beside it. No floating point.
 - **Mock data:** lives only in separate development databases; `data_class='mock'` is rejected by a check constraint in production.
