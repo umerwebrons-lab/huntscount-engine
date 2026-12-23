@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal, Self
 
+from cryptography.fernet import Fernet
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,6 +17,20 @@ class Settings(BaseSettings):
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
+    # Encrypts stored data-source credentials. Generate with Fernet.generate_key().
+    secret_key: SecretStr | None = None
+    # Optional contact (an address or URL) sent to sources that ask clients to identify
+    # themselves. Left unset, a generic client name is sent and nothing personal.
+    http_contact: str | None = None
+
+    @model_validator(mode="after")
+    def check_secret_key(self) -> Self:
+        if self.secret_key is not None:
+            try:
+                Fernet(self.secret_key.get_secret_value().encode())
+            except ValueError as exc:
+                raise ValueError("HS_SECRET_KEY is not a valid Fernet key") from exc
+        return self
 
     @model_validator(mode="after")
     def check_auth(self) -> Self:

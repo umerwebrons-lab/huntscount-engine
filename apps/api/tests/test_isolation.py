@@ -43,6 +43,14 @@ ORG_ROUTES: list[tuple[str, str, dict[str, str] | None]] = [
     ("GET", "/api/v1/scenarios/{scenario_id}", None),
     ("PUT", "/api/v1/scenarios/{scenario_id}", {}),
     ("DELETE", "/api/v1/scenarios/{scenario_id}", None),
+    ("GET", "/api/v1/providers", None),
+    ("PUT", "/api/v1/providers/{key}/credential", {"values": {}}),
+    ("DELETE", "/api/v1/providers/{key}/credential", None),
+    ("POST", "/api/v1/providers/{key}/test", None),
+    ("GET", "/api/v1/lookups/tariff", None),
+    ("GET", "/api/v1/lookups/recalls", None),
+    ("GET", "/api/v1/lookups/fx", None),
+    ("GET", "/api/v1/lookups/interest", None),
 ]
 NOT_ORG_SCOPED = {
     "/api/v1/me",
@@ -107,6 +115,9 @@ def test_database_enforces_isolation_without_application_filters(client, registe
         "audit_logs",
         "reference_tables",
         "financial_scenarios",
+        "provider_connections",
+        "provider_calls",
+        "provider_cache",
     )
     with engine.connect() as conn:
         for table in tables:

@@ -53,6 +53,13 @@ switch ($Task) {
               "HS_DATABASE_URL=postgresql+psycopg://huntscout_app@127.0.0.1:$port/huntscout") |
                 Set-Content -Encoding ascii "$api\.env"
         }
+        # The key that encrypts stored data-source credentials. Losing it means entering
+        # those credentials again, so it is created once and never replaced.
+        if (-not (Select-String -Path "$api\.env" -Pattern '^HS_SECRET_KEY=' -Quiet)) {
+            $key = & $py -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+            Assert-Success
+            Add-Content -Encoding ascii "$api\.env" "HS_SECRET_KEY=$key"
+        }
         Set-MigrationUrl
         Push-Location $api; try { & $py -m alembic upgrade head; Assert-Success } finally { Pop-Location }
         Push-Location "$root\apps\web"; try { npm ci; Assert-Success } finally { Pop-Location }

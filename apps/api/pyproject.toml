@@ -15,10 +15,12 @@ dependencies = [
   "pydantic[email]>=2",
   "pydantic-settings",
   "pyjwt[crypto]",
+  "cryptography",
+  "httpx",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx", "ruff", "mypy", "hypothesis"]
+dev = ["pytest", "ruff", "mypy", "hypothesis"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

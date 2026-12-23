@@ -10,6 +10,7 @@ from huntscout.core.errors import install_error_handlers
 from huntscout.modules.identity import dev_auth
 from huntscout.modules.identity.router import router as identity_router
 from huntscout.modules.profitlab.router import router as profitlab_router
+from huntscout.modules.providers.router import router as providers_router
 
 
 @asynccontextmanager
@@ -25,6 +26,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     app.include_router(identity_router)
     app.include_router(profitlab_router)
+    app.include_router(providers_router)
     if settings.auth_mode == "dev":
         app.include_router(dev_auth.router)
 

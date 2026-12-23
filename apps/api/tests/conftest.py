@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -23,6 +24,9 @@ os.environ.update(
     HS_DEV_JWT_SECRET="test-only-secret-that-is-long-enough-0000",
     HS_DATABASE_URL=APP_URL,
     HS_MIGRATION_DATABASE_URL=ADMIN_URL,
+    # A throwaway key for the test database only.
+    HS_SECRET_KEY="dGVzdC1vbmx5LWtleS0wMDAwMDAwMDAwMDAwMDAwMDA=",
+    HS_HTTP_CONTACT="",
 )
 
 API_DIR = Path(__file__).parent.parent
@@ -44,6 +48,21 @@ def admin_engine() -> Iterator[Engine]:
     engine = create_engine(ADMIN_URL)
     yield engine
     engine.dispose()
+
+
+def _no_network(request: httpx.Request) -> httpx.Response:
+    raise AssertionError(f"a test tried to reach the network: {request.url}")
+
+
+@pytest.fixture(autouse=True)
+def offline() -> Iterator[None]:
+    """No test reaches a real data source unless it installs a transport of its own."""
+    from huntscout.modules.providers import http
+
+    http.transport = httpx.MockTransport(_no_network)
+    http.reset_breakers()
+    yield
+    http.transport = None
 
 
 @pytest.fixture
