@@ -14,7 +14,7 @@ async function forward(request: Request, { params }: Context) {
   if (!token) return NextResponse.json({ detail: "Sign in to continue." }, { status: 401 });
 
   const headers = new Headers({ Authorization: `Bearer ${token}` });
-  for (const name of ["content-type", "x-org-id"]) {
+  for (const name of ["content-type", "x-org-id", "last-event-id", "idempotency-key"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
@@ -23,8 +23,21 @@ async function forward(request: Request, { params }: Context) {
     headers,
     body: request.method === "GET" ? undefined : await request.text(),
     cache: "no-store",
+    // When the browser goes away, so does the request to the API.
+    signal: request.signal,
   }).catch(() => null);
   if (!response) return NextResponse.json({ detail: "The API is not reachable." }, { status: 502 });
+  if (response.ok && response.headers.get("content-type")?.startsWith("text/event-stream")) {
+    // A stream of events is passed on as it arrives, never collected first.
+    return new NextResponse(response.body, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache, no-transform",
+        "X-Accel-Buffering": "no",
+      },
+    });
+  }
   return new NextResponse(response.status === 204 ? null : await response.text(), {
     status: response.status,
     headers: { "Content-Type": response.headers.get("content-type") ?? "application/json" },

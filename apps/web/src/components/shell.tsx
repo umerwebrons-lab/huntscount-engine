@@ -24,7 +24,7 @@ export function useWorkspace(): Workspace {
   return value;
 }
 
-const PLANNED = ["AI Research Center", "Supplier Hub", "Reports"];
+const PLANNED = ["Opportunity ranking", "Supplier Hub", "Reports"];
 
 function CreateWorkspace({ onCreated }: { onCreated: (id: string) => void }) {
   const [error, setError] = useState("");
@@ -150,6 +150,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav aria-label="Main" className="space-y-1">
           {[
             ["/", "Dashboard"],
+            ["/research", "Research missions"],
             ["/products", "Product Explorer"],
             ["/watchlists", "Watchlists"],
             ["/profit-lab", "Profit Lab"],
