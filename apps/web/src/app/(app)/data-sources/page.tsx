@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useWorkspace } from "@/components/shell";
 import { ErrorState, Loading } from "@/components/states";
 import { ApiError, api } from "@/lib/client";
@@ -27,16 +27,124 @@ function when(moment: string): string {
   return new Date(moment).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** Credentials for a source the owner connects with their own account. Write-only. */
+function Credentials({
+  provider,
+  orgId,
+  onChanged,
+}: {
+  provider: Provider;
+  orgId: string;
+  onChanged: (next: Provider | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const values = Object.fromEntries(provider.fields.map((f) => [f.name, String(data.get(f.name) ?? "")]));
+    setBusy(true);
+    setError("");
+    try {
+      const next = await api<Provider>(`providers/${provider.key}/credential`, {
+        method: "PUT",
+        orgId,
+        body: { values },
+      });
+      setOpen(false);
+      onChanged(next);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Saving the credentials failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    if (!confirm(`Remove the stored credentials for ${provider.name}?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`providers/${provider.key}/credential`, { method: "DELETE", orgId });
+      onChanged(null);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Removing the credentials failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const showForm = open || !provider.has_credential;
+  return (
+    <div className="space-y-2 border-t pt-3 text-sm" style={{ borderColor: "var(--border)" }}>
+      {provider.has_credential && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p>
+            Credentials stored
+            {provider.credential_set_at && ` ${when(provider.credential_set_at)}`}. They are kept
+            encrypted and are never shown again.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-small" disabled={busy} onClick={() => setOpen((o) => !o)}>
+              {open ? "Cancel" : "Replace credentials"}
+            </button>
+            <button type="button" className="btn btn-small" disabled={busy} onClick={() => void remove()}>
+              Remove credentials
+            </button>
+          </div>
+        </div>
+      )}
+      {showForm && (
+        <form onSubmit={save} className="space-y-2" autoComplete="off">
+          <div className="grid gap-2 sm:grid-cols-3">
+            {provider.fields.map((field) => (
+              <label key={field.name} className="block">
+                {field.label}
+                <input
+                  name={field.name}
+                  type={field.secret ? "password" : "text"}
+                  className="field mt-1"
+                  required
+                  maxLength={2000}
+                  autoComplete="off"
+                />
+              </label>
+            ))}
+          </div>
+          <button className="btn btn-small btn-primary" disabled={busy}>
+            Save credentials
+          </button>
+          <p className="muted">
+            Saving stores them encrypted on this server. The source is shown as working only after
+            a check makes a real call with them.
+          </p>
+        </form>
+      )}
+      {error && (
+        <p role="alert" style={{ color: "var(--critical)" }}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Card({
   provider,
   canCheck,
   busy,
   onCheck,
+  orgId,
+  onChanged,
 }: {
   provider: Provider;
   canCheck: boolean;
   busy: boolean;
   onCheck: () => void;
+  orgId: string;
+  onChanged: (next: Provider | null) => void;
 }) {
   return (
     <li className="panel space-y-2">
@@ -83,6 +191,12 @@ function Card({
           )}
         </div>
       )}
+      {provider.kind === "credentials" &&
+        (canCheck ? (
+          <Credentials provider={provider} orgId={orgId} onChanged={onChanged} />
+        ) : (
+          <p className="muted text-sm">A workspace admin can connect or disconnect this source.</p>
+        ))}
     </li>
   );
 }
@@ -130,12 +244,20 @@ export default function DataSources() {
     return error ? <ErrorState message={error.message} onRetry={load} /> : <Loading />;
   }
 
-  const active = providers.filter((p) => CHECKABLE.has(p.state) || p.state === "awaiting_credentials");
+  const keyless = providers.filter((p) => p.kind === "keyless");
+  const accounts = providers.filter((p) => p.kind === "credentials");
   const own = providers.filter((p) => p.state === "manual_import");
   const planned = providers.filter((p) => p.state === "planned");
   const off = providers.filter((p) => p.state === "disabled");
+  // A source that still waits for credentials is not in use, so it is not counted either way.
+  const active = [...keyless, ...accounts].filter((p) => CHECKABLE.has(p.state));
   const working = active.filter((p) => p.state === "verified_live").length;
-  const checkable = active.filter((p) => CHECKABLE.has(p.state)).map((p) => p.key);
+  const checkable = active.map((p) => p.key);
+
+  const changed = (key: string) => (next: Provider | null) => {
+    if (next) setProviders((current) => current?.map((p) => (p.key === key ? next : p)) ?? current);
+    else void load();
+  };
 
   const group = (title: string, note: string, items: Provider[]) =>
     items.length > 0 && (
@@ -152,6 +274,8 @@ export default function DataSources() {
               canCheck={isAdmin}
               busy={checking.includes(provider.key)}
               onCheck={() => void check([provider.key])}
+              orgId={orgId}
+              onChanged={changed(provider.key)}
             />
           ))}
         </ul>
@@ -185,7 +309,12 @@ export default function DataSources() {
           <p className="muted text-sm">A workspace admin can run the checks.</p>
         )}
       </div>
-      {group("In use", "Free public sources. No key and no account are needed.", active)}
+      {group("In use", "Free public sources. No key and no account are needed.", keyless)}
+      {group(
+        "Your own accounts",
+        "Connected with credentials you create in your own account. Nothing is read until you connect it.",
+        accounts,
+      )}
       {group("Your own data", "Loaded by you. Nothing is fetched from anywhere.", own)}
       {group("Not built yet", "Planned next. Nothing is read from these today.", planned)}
       {group("Off", "Deliberately not used, with the reason.", off)}

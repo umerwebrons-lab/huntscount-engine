@@ -5,6 +5,7 @@ import {
   NO_FILTERS,
   PRESETS,
   age,
+  amazonConnected,
   blankSnapshot,
   day,
   decodeFile,
@@ -243,6 +244,15 @@ describe("handing over and reading in", () => {
     });
     expect(form.manufacturing).toBe("");
     expect(labPrefill({ ...PRODUCT, title: "", price: null }).product).toBe("B0AAAAAAA1");
+  });
+
+  it("offers Amazon only once the workspace has stored its own credentials", () => {
+    expect(amazonConnected([])).toBe(false);
+    expect(amazonConnected([{ key: "amazon_sp_api", state: "awaiting_credentials" }])).toBe(false);
+    expect(amazonConnected([{ key: "usitc_hts", state: "verified_live" }])).toBe(false);
+    for (const state of ["unverified", "failing", "verified_live"]) {
+      expect(amazonConnected([{ key: "amazon_sp_api", state }])).toBe(true);
+    }
   });
 
   it("keeps well-formed ASINs from a compare link, each once, at most six", () => {

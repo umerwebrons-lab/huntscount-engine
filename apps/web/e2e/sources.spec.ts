@@ -156,8 +156,9 @@ test("see which sources are in use, check a product, and use a duty rate", async
   const inUse = page.getByRole("region", { name: "In use" });
   await expect(inUse.getByText("Not checked yet")).toHaveCount(4);
   await expect(inUse.getByText(/^No real call has been made yet/)).toHaveCount(4);
-  const planned = page.getByRole("region", { name: "Not built yet" });
-  await expect(planned.getByRole("heading", { name: /Amazon Selling Partner API/ })).toBeVisible();
+  const accounts = page.getByRole("region", { name: "Your own accounts" });
+  await expect(accounts.getByRole("heading", { name: /Amazon Selling Partner API/ })).toBeVisible();
+  await expect(accounts.getByText("Needs your credentials")).toBeVisible();
   const off = page.getByRole("region", { name: "Off", exact: true });
   await expect(off.getByRole("heading", { name: "Keepa" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Check all now" })).toBeEnabled();

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { AmazonSearchPanel } from "@/components/catalog/amazon-search";
 import { useWorkspace } from "@/components/shell";
 import { Empty, ErrorState, Loading } from "@/components/states";
 import { ApiError, api } from "@/lib/client";
@@ -12,6 +13,7 @@ import {
   OLD_AFTER_DAYS,
   PRESETS,
   age,
+  amazonConnected,
   day,
   filterProblems,
   firstDirection,
@@ -122,6 +124,7 @@ function Explorer() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [amazon, setAmazon] = useState(false);
 
   const issues = filterProblems(form);
   const query = productQuery(applied, sort, dir, PAGE, offset);
@@ -147,7 +150,11 @@ function Explorer() {
 
   useEffect(() => {
     void loadWatchlists();
-  }, [loadWatchlists]);
+    api<{ key: string; state: string }[]>("providers", { orgId }).then(
+      (providers) => setAmazon(amazonConnected(providers)),
+      () => setAmazon(false),
+    );
+  }, [loadWatchlists, orgId]);
 
   const change = (name: keyof FilterForm, value: string) => setForm((f) => ({ ...f, [name]: value }));
 
@@ -224,8 +231,9 @@ function Explorer() {
         <div className="max-w-3xl">
           <h1 className="text-2xl font-semibold">Product Explorer</h1>
           <p className="muted">
-            The products this workspace is tracking. Figures come from files you import and numbers
-            you record; sales and revenue are estimates made by whichever tool produced the file.
+            The products this workspace is tracking. Figures come from files you import, numbers
+            you record and, once it is connected, your own Amazon seller account. Sales and revenue
+            are estimates made by whichever tool produced the file.
           </p>
         </div>
         {canEdit && (
@@ -512,6 +520,26 @@ function Explorer() {
             )}
           </>
         )
+      )}
+
+      {canEdit && page && (
+        <details className="panel">
+          <summary className="cursor-pointer font-medium">Find products in Amazon&apos;s catalog</summary>
+          <div className="mt-3">
+            {amazon ? (
+              <AmazonSearchPanel orgId={orgId} onAdded={() => void load()} />
+            ) : (
+              <p className="muted text-sm">
+                This reads Amazon through your own seller account, which is not connected yet. A
+                workspace admin can connect it under{" "}
+                <Link href="/data-sources" className="underline">
+                  Data sources
+                </Link>
+                . It is free for a private app on a Professional seller account.
+              </p>
+            )}
+          </div>
+        </details>
       )}
 
       {canEdit && page && (

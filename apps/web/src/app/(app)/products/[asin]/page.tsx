@@ -11,6 +11,7 @@ import {
   FIGURES,
   OLD_AFTER_DAYS,
   age,
+  amazonConnected,
   blankSnapshot,
   day,
   figureNote,
@@ -23,6 +24,7 @@ import {
   snapshotProblems,
   type FigureKey,
   type ProductDetail,
+  type Refreshed,
   type SnapshotForm,
   type Watchlist,
 } from "@/lib/catalog";
@@ -68,6 +70,8 @@ export default function ProductPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [amazon, setAmazon] = useState(false);
+  const [amazonNotes, setAmazonNotes] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     if (!valid) return;
@@ -88,7 +92,11 @@ export default function ProductPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the fetch resolves
     void load();
     void loadWatchlists();
-  }, [load, loadWatchlists]);
+    api<{ key: string; state: string }[]>("providers", { orgId }).then(
+      (providers) => setAmazon(amazonConnected(providers)),
+      () => setAmazon(false),
+    );
+  }, [load, loadWatchlists, orgId]);
 
   const back = (
     <p className="text-sm">
@@ -129,6 +137,7 @@ export default function ProductPage() {
     setBusy(true);
     setError("");
     setNotice("");
+    setAmazonNotes([]);
     try {
       await run();
     } catch (e) {
@@ -151,6 +160,15 @@ export default function ProductPage() {
       setNotice(`Recorded the figures for ${day(reading.date)}.`);
       setReading(blankSnapshot());
     }, "Recording the figures failed.");
+  }
+
+  function refresh() {
+    void act(async () => {
+      const next = await api<Refreshed>(`products/${asin}/refresh`, { method: "POST", orgId });
+      setDetail({ product: next.product, history: next.history });
+      setNotice("Read from Amazon just now and recorded as today's figures.");
+      setAmazonNotes(next.notes);
+    }, "Reading from Amazon failed.");
   }
 
   function saveDetails(event: FormEvent<HTMLFormElement>) {
@@ -227,6 +245,11 @@ export default function ProductPage() {
           >
             Open the listing on Amazon
           </a>
+          {canEdit && amazon && (
+            <button type="button" className="btn" disabled={busy} onClick={refresh}>
+              {busy ? "Working…" : "Refresh from Amazon"}
+            </button>
+          )}
           <button type="button" className="btn btn-primary" onClick={startModel}>
             Start a Profit Lab model
           </button>
@@ -234,6 +257,13 @@ export default function ProductPage() {
       </div>
 
       {notice && <p role="status">{notice}</p>}
+      {amazonNotes.length > 0 && (
+        <ul className="panel list-disc space-y-1 pl-9 text-sm" aria-label="What was read from Amazon">
+          {amazonNotes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
       {error && (
         <p role="alert" style={{ color: "var(--critical)" }}>
           {error}
@@ -346,6 +376,17 @@ export default function ProductPage() {
           <p className="muted text-sm">
             Type what you read on the listing or in a report. Leave a field empty when you do not
             have it. The same date and source again replaces the earlier entry.
+            {!amazon && (
+              <>
+                {" "}
+                Price, rank and number of offers can be read directly once your Amazon seller
+                account is connected under{" "}
+                <Link href="/data-sources" className="underline">
+                  Data sources
+                </Link>
+                .
+              </>
+            )}
           </p>
           <form onSubmit={record} className="space-y-3">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

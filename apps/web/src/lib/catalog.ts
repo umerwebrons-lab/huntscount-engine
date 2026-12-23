@@ -1,5 +1,6 @@
 import { isAmount, units, usd } from "./decimal";
 import { EMPTY, type LabForm } from "./profit-lab";
+import type { Source } from "./sources";
 
 export type FigureKey =
   | "price"
@@ -57,6 +58,34 @@ export type ProductPage = {
   categories: string[];
 };
 export type Watchlist = { id: string; name: string; count: number; created_at: string };
+
+/** A product read through the workspace's own Amazon account, with what was and was not read. */
+export type Refreshed = ProductDetail & { notes: string[] };
+export type AmazonItem = {
+  asin: string;
+  title: string;
+  brand: string;
+  category: string;
+  rank: number | null;
+  rank_category: string;
+  in_catalog: boolean;
+};
+export type AmazonSearch = {
+  source: Source;
+  data_class: string;
+  caveats: string[];
+  query: string;
+  total: number;
+  items: AmazonItem[];
+};
+
+export const AMAZON_KEY = "amazon_sp_api";
+
+/** True once the workspace has stored credentials for its Amazon account. */
+export function amazonConnected(providers: { key: string; state: string }[]): boolean {
+  const amazon = providers.find((p) => p.key === AMAZON_KEY);
+  return amazon !== undefined && amazon.state !== "awaiting_credentials";
+}
 export type Target = { key: string; label: string; required: boolean };
 export type Preview = {
   headers: string[];
@@ -109,7 +138,7 @@ export const money = (value: string | null) => (value === null ? MISSING : usd(v
 export const DATA_CLASSES: Record<string, string> = {
   user_supplied: "from your file or entry",
   provider_estimate: "an estimate, not a measured figure",
-  observed: "read from Amazon's API",
+  observed: "read from Amazon through your seller account",
 };
 
 const dayFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
