@@ -59,8 +59,8 @@ All tables: `id uuid` (v7), `created_at timestamptz`, `updated_at` where mutable
 | finding | opportunity_id, statement, metric jsonb, data_class, confidence numeric, materiality, validation_status |
 | scoring_profile | version, weights jsonb, curves jsonb, gates jsonb; immutable once used |
 | score_result | opportunity_id, profile_id, total, low, high, confidence, dimensions jsonb, gate_status |
-| financial_scenario | name, inputs jsonb, outputs jsonb, engine_version, fee_table_version, tariff_set_version |
-| fee_table / tariff_rate | effective_from, effective_to, source_url, verified_by, verified_at, rows |
+| financial_scenarios (built) | org_id, name, inputs jsonb (the whole Profit Lab screen), outputs jsonb, engine_version, fee_table_version, tariff_set_version, created_by |
+| reference_tables (built; replaces fee_table / tariff_rate) | org_id, kind: fba_fulfilment, referral, storage, tariff_set; marketplace, name, version (unique per org, kind and marketplace), effective_from, effective_to, source_url, note, status: draft, verified, retired; data jsonb, created_by, verified_by, verified_at |
 | supplier / quote / quote_tier | currency, fx_rate, fx_date, incoterm, moq, unit_price, lead_days, tooling, sample_cost, valid_until |
 | compliance_item | area, status: open, needs_professional, user_accepted_risk, blocked; never "cleared" by AI |
 | usage_ledger | kind: provider_tokens, model_tokens, storage; quantity, unit_cost, cost_usd, run_id, idempotency_key |

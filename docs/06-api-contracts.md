@@ -46,16 +46,22 @@ Base path `/api/v1`. JSON. OpenAPI generated from FastAPI is the source of truth
 | POST /runs/{id}/approvals/{approval_id} | Approve or reject a proposed constraint change | researcher |
 | GET /runs/{id}/opportunities ; GET /opportunities/{id} | Ranked results | viewer |
 | GET /opportunities/{id}/evidence | Citations | viewer |
-| POST /finance/calculate | Stateless calculation | viewer |
-| POST /finance/sensitivity ; POST /finance/cashflow | Analysis | viewer |
-| CRUD /opportunities/{id}/scenarios | Saved scenarios | researcher |
+| POST /finance/calculate | Stateless calculation (built) | viewer |
+| POST /finance/scenarios | Conservative, base and optimistic cases (built) | viewer |
+| POST /finance/sensitivity ; POST /finance/cashflow | One-driver ranges, break-even levels, optional two-driver grid; cash timeline and budget check (built) | viewer |
+| POST /finance/risk ; POST /finance/inventory | Seeded simulation; safety stock and reorder point (built) | viewer |
+| POST /finance/fees ; GET /finance/reference?as_of= | Fees from the workspace's tables for a package, price and category; what can be looked up today (built) | viewer |
+| GET /scenarios ; GET /scenarios/{id} | Saved scenarios (built). Linked to an opportunity from milestone 4 | viewer |
+| POST /scenarios ; PUT/DELETE /scenarios/{id} | Save, change, delete (built) | researcher |
+| GET /reference-tables ; GET /reference-tables/{id} ; GET /reference-templates | Fee and customs tables, and the shipped draft templates (built) | viewer |
+| POST /reference-tables ; PUT/DELETE /reference-tables/{id} ; POST /reference-tables/{id}/verify, /retire ; POST /reference-templates/{slug}/import | Manage tables. Only drafts can be changed or deleted (built) | admin |
 | CRUD /suppliers, /quotes ; POST /quotes/compare | Sourcing | researcher |
 | POST /runs/{id}/reports ; GET /reports/{id} ; GET /reports/{id}/export?format=pdf | Reports (no raw provider data dumps) | researcher |
 | GET /usage?from=&to=&group_by= | Usage and cost | viewer |
 | GET /billing ; POST /billing/checkout | Subscription | owner |
 | POST /webhooks/billing | Signature-verified | none (signature) |
 | POST /organization/export ; DELETE /organization | Data rights | owner |
-| /admin/fee-tables, /admin/tariffs, /admin/providers | Platform staff | platform_admin |
+| /admin/providers | Platform staff. Fee and tariff tables moved to /reference-tables, owned by each workspace | platform_admin |
 
 ## Create mission
 
@@ -85,4 +91,20 @@ POST /api/v1/finance/calculate
  "ads":{"tacos":"0.12"},"launch_fixed":"3000"}
 ```
 
-Response contains `landed_unit_cost`, `contribution_pre_ad`, `contribution_after_ad`, `margin_after_ad`, `breakeven_tacos`, `breakeven_units`, `unit_roi`, `warnings[]`, `engine_version`, and an itemised `breakdown[]`.
+Response contains `landed_unit_cost`, `contribution_pre_ad`, `contribution_after_ad`, `margin_after_ad`, `breakeven_tacos`, `breakeven_units`, `unit_roi`, `order_cost`, `period` (when monthly volume is given), `warnings[]`, `engine_version`, `fee_table_version`, an itemised `breakdown[]`, and `precise` with the per-unit values at four places. Headline money is rounded to cents and rates to four places, half-up. A JSON number where money is expected is refused with the field name: money is always a string.
+
+## Other finance requests
+
+```json
+POST /api/v1/finance/scenarios    {"input": {calculate body}, "scenarios": {optional}}
+POST /api/v1/finance/sensitivity  {"input": {calculate body},
+                                   "grid": {"x":"price_pct","x_values":["-0.1","0"],"y":"tacos_points","y_values":["0","0.05"]}}
+POST /api/v1/finance/cashflow     {"flow": {"calc": {calculate body}, "units_per_period":"300", "horizon":12, "available_capital":"15000"}}
+POST /api/v1/finance/risk         {"calc": {calculate body}, "iterations":2000, "seed":1, "cashflow": {optional flow}}
+POST /api/v1/finance/fees         {"package":{"length_in":"10","width_in":"6","height_in":"2","weight_lb":"1.2"},
+                                   "price":"25","category":"home_kitchen"}
+POST /api/v1/scenarios            {"name":"Garlic press",
+                                   "state": {"calc": {calculate body}, "cashflow": {optional}, "form": {screen-only fields}}}
+```
+
+A fee with no table covering the date, or no matching row, comes back as `null` with a reason in the matching `*_unavailable` field; it is never estimated. Values from a draft table carry `data_class: "assumption"` and a `table_unconfirmed` warning; values from a confirmed table carry `observed`.

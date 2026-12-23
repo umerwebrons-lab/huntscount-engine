@@ -1,6 +1,8 @@
 # Hunt Scout Engine AI
 
-Amazon US private-label research SaaS. Current phase: **milestone 0 built** (`docs/milestones/m0.md`). Next: milestone 1, Profit Lab.
+Amazon US private-label research SaaS. Current phase: **milestone 1 built** (`docs/milestones/m1.md`). Next: milestone 2, product data.
+
+Owner decision 2026-12-23: **free resources only** (details in `docs/00-overview-assumptions-risks.md`). Paid data providers, paid model APIs, Redis, Celery and billing are optional extras, never requirements.
 
 Start with `docs/00-overview-assumptions-risks.md`, then read only the document relevant to the task. Backlog: `docs/15-backlog.md`. Roadmap and status: `docs/17-roadmap.md`.
 
@@ -21,7 +23,9 @@ Start with `docs/00-overview-assumptions-risks.md`, then read only the document 
 
 ## Architecture in brief
 
-Next.js web; FastAPI modular monolith; PostgreSQL, pgvector, SQLAlchemy, Alembic; Redis and Celery; custom durable orchestrator; model gateway (Anthropic first). `finance` and `scoring` are pure. Only `providers` calls data vendors; only `gateway` calls model vendors.
+Next.js web; FastAPI modular monolith; PostgreSQL, pgvector, SQLAlchemy, Alembic; background work on a PostgreSQL-backed queue; custom durable orchestrator that completes a mission with no model; optional model gateway (any OpenAI-compatible endpoint, or Anthropic). `finance` and `scoring` are pure. Only `providers` calls data vendors; only `gateway` calls model vendors.
+
+Web: money arrives as text. The browser never calculates a financial result; it only formats the server's figures (`apps/web/src/lib/decimal.ts`), shortening some for display (whole dollars, one-decimal percentages). Charts may use floats for positions and axis labels only.
 
 ## Milestone definition of done
 
@@ -44,4 +48,4 @@ Final reports: what changed, what was tested, remaining issues, action needed. K
 
 ## Environment notes
 
-Windows 11 host without Docker; local PostgreSQL is a portable build in `.tools/`. Commands: `scripts/dev.ps1 setup|api|web|check`. Web runs on port 3100. Celery workers (milestone 3) will need Linux containers.
+Windows 11 host without Docker; local PostgreSQL is a portable build in `.tools/`. Commands: `.\dev.cmd setup|db-start|db-stop|api|web|check`. Web runs on port 3100. Browser tests: `npm run build` then `npm run e2e` in `apps/web`, with the API and web terminals stopped.

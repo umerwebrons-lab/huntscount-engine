@@ -5,10 +5,10 @@ Durations assume one full-time developer with Claude Code; they are rough and ex
 | Milestone | Delivers | Needs | Rough duration | Status |
 |---|---|---|---|---|
 | P Planning | These documents | | | **Done and approved** |
-| M0 Foundation | Sign-up, workspace, isolation, shell, CI | Python | 2 weeks | **Built and verified locally**; managed sign-in and a first CI run pending ([notes](milestones/m0.md)) |
-| M1 Profit Lab | Complete deterministic financial tool | none | 2–3 weeks | Not started |
-| M2 Product data | Explorer, ASIN history, watchlists | Keepa key | 3–4 weeks | Not started |
-| M3 Mission engine | Durable runs, budgets, live progress | Anthropic credentials | 3–4 weeks | Not started |
+| M0 Foundation | Sign-up, workspace, isolation, shell, CI | Python | 2 weeks | **Built and verified locally**, CI green on first push; managed sign-in pending ([notes](milestones/m0.md)) |
+| M1 Profit Lab | Complete deterministic financial tool | none | 2–3 weeks | **Built and verified locally** on 2026-12-23; returns formula change awaits sign-off ([notes](milestones/m1.md)) |
+| M2 Product data | Explorer, ASIN history, watchlists | CSV import and public sources need nothing; live Amazon data needs the owner's own Selling Partner API credentials | 3–4 weeks | Next |
+| M3 Mission engine | Durable runs, budgets, live progress | none; a model key is optional | 3–4 weeks | Not started |
 | M4 Opportunities | Ranked, cited, validated results and report | M2, M3 | 4 weeks | Not started |
 | M5 Beta | Quotes, usage, hardening, deployment | hosting, auth accounts | 2–3 weeks | Not started |
 | R1 | Billing, keywords, reviews, innovation, launch planner, government sources | billing entity, USPTO key | 6–8 weeks | |
@@ -16,6 +16,8 @@ Durations assume one full-time developer with Claude Code; they are rough and ex
 | R3 | Chrome extension, scale | policy review | open | |
 
 MVP (M0–M5): about 16 to 20 weeks.
+
+The "Needs" column follows the owner's free-resources decision of 2026-12-23 ([00](00-overview-assumptions-risks.md)): Keepa and a paid model are optional, not required.
 
 ## Approval gate
 

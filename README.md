@@ -2,7 +2,9 @@
 
 AI-assisted Amazon US private-label research platform.
 
-**Status: milestone 0 (foundation).** Accounts, workspaces, roles, invitations and tenant isolation work locally. There is no product data, financial calculator or AI research yet.
+**Status: milestone 1 (Profit Lab).** Accounts, workspaces, roles, invitations and tenant isolation work locally, and so does the Profit Lab: unit economics, three cases, sensitivity, cash timeline, risk simulation, saved scenarios and versioned Amazon fee tables. There is no product data or AI research yet.
+
+The shipped Amazon fee tables are drafts copied from Amazon's published pages. Confirm each one against its source under Reference data before relying on a looked-up fee.
 
 ## Local setup (Windows)
 
