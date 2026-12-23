@@ -11,8 +11,10 @@ export default function Dashboard() {
       <h1 className="text-2xl font-semibold">{org.name}</h1>
       <p className="muted">Your role: {role}</p>
       <Empty title="No research yet">
-        Product data and research missions are not built yet. You can set up your{" "}
-        <Link href="/team" className="underline">team</Link> now.
+        Product data and research missions are not built yet. You can already work out a
+        product&apos;s profit and cash needs in the{" "}
+        <Link href="/profit-lab" className="underline">Profit Lab</Link> and set up your{" "}
+        <Link href="/team" className="underline">team</Link>.
       </Empty>
     </div>
   );

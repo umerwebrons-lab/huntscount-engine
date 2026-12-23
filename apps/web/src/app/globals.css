@@ -10,6 +10,16 @@
   --accent: #1d4ed8;
   --accent-text: #ffffff;
   --critical: #b42318;
+  /* Charts. Series colours are checked for colour-blind separation on --panel in both themes. */
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-3: #00b894;
+  --viz-worse: #ec4647;
+  --viz-total: #7a828e;
+  --viz-grid: #e7e7e7;
+  --viz-axis: #c2c2c2;
+  --good: #0aac23;
+  --warning: #fbb315;
 }
 
 :root[data-theme="dark"] {
@@ -22,6 +32,15 @@
   --accent: #8ab4ff;
   --accent-text: #0b1220;
   --critical: #ff9b92;
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+  --viz-worse: #eb6263;
+  --viz-total: #8b93a1;
+  --viz-grid: #303030;
+  --viz-axis: #474747;
+  --good: #00a888;
+  --warning: #fbb315;
 }
 
 body {
@@ -34,8 +53,15 @@ body {
 @layer components {
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 0.5rem; padding: 1.25rem; }
   .field { background: var(--panel); border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.5rem 0.75rem; width: 100%; }
+  .field[aria-invalid="true"] { border-color: var(--critical); }
   .btn { border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.5rem 0.875rem; font-weight: 500; cursor: pointer; }
   .btn:disabled { opacity: 0.6; cursor: default; }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn-small { padding: 0.25rem 0.625rem; font-size: 0.875rem; }
   .muted { color: var(--muted); }
+  .swatch { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 2px; flex: none; }
+  .numbers th, .numbers td { padding: 0.25rem 0.5rem; }
+  .numbers td { text-align: right; }
+  .numbers th { text-align: left; font-weight: 400; }
+  .numbers thead th { color: var(--muted); font-size: 0.875rem; }
 }
