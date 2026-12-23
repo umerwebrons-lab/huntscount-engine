@@ -16,7 +16,8 @@ export default function Dashboard() {
         product moves. Then start a{" "}
         <Link href="/research" className="underline">research mission</Link> to see which of them
         fit your budget, price band and categories; it works inside limits you set and asks before
-        it changes them. Ranking the results by opportunity is not built yet. You can also work
+        it changes them. It then scores what fits, shows the most each product may cost you to
+        land, and argues against its own results before you rely on them. You can also work
         out profit and cash needs in the{" "}
         <Link href="/profit-lab" className="underline">Profit Lab</Link>, look up a duty rate,
         recall history and seasonal interest under{" "}

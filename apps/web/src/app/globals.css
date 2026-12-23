@@ -43,6 +43,28 @@
   --warning: #fbb315;
 }
 
+/* Paper is white whatever the theme on screen. */
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+    --surface: #ffffff;
+    --panel: #ffffff;
+    --text: #000000;
+    --muted: #444444;
+    --border: #bbbbbb;
+    --critical: #b42318;
+    --viz-1: #257de0;
+    --viz-2: #f47230;
+    --viz-3: #00b894;
+    --viz-worse: #ec4647;
+    --viz-total: #7a828e;
+    --viz-grid: #e7e7e7;
+    --viz-axis: #c2c2c2;
+  }
+  a { text-decoration: none; }
+}
+
 body {
   background: var(--surface);
   color: var(--text);

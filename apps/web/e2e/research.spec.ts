@@ -92,6 +92,9 @@ test("start a mission, answer its question and read the result as it arrives", a
   await expect(before.getByRole("row", { name: /Above your price band/ })).toContainText("2");
   await expect(before.getByText("$0.00")).toBeVisible();
   await expect(before.getByText(/Your Amazon account is not connected/)).toBeVisible();
+  // This workspace has no fee tables, and the form says what that will cost before the run.
+  await expect(before.getByText(/Nothing can be ranked yet\. No .+ table is in force\./)).toBeVisible();
+  await expect(before.getByRole("link", { name: "Open Reference data" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("mission-new-light.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Start mission" }).click();
@@ -121,6 +124,10 @@ test("start a mission, answer its question and read the result as it arrives", a
     await expect(result.getByRole("link", { name })).toBeVisible();
   }
   await expect(result.getByRole("row", { name: /Garlic Press/ })).toContainText("$19.99");
+  // Nothing is ranked on a guess: each product says what is missing instead.
+  await expect(result.getByText("None could be ranked: each one says what is missing.")).toBeVisible();
+  await expect(result.getByRole("row", { name: /Garlic Press/ })).toContainText("Needs more evidence");
+  await expect(result.getByRole("heading", { name: "Ranked, best first" })).toHaveCount(0);
   await expect(result.getByText("8 screened · 3 fit")).toBeVisible();
 
   // The change is on record with who allowed it, and the catalog was screened twice.
@@ -130,9 +137,9 @@ test("start a mission, answer its question and read the result as it arrives", a
   await expect(constraints.getByText("Widen the price band? Approved. Note: Fine for this idea")).toBeVisible();
   const steps = page.getByRole("region", { name: "Steps" });
   await expect(steps.getByText("Screen the catalog", { exact: true })).toHaveCount(2);
-  await expect(steps.getByText("Done", { exact: true })).toHaveCount(4);
+  await expect(steps.getByText("Done", { exact: true })).toHaveCount(6);
   const limits = page.getByRole("region", { name: "Limits" });
-  await expect(limits.getByRole("meter", { name: "Steps" })).toHaveAttribute("aria-valuetext", "4 of 60");
+  await expect(limits.getByRole("meter", { name: "Steps" })).toHaveAttribute("aria-valuetext", "6 of 60");
   await expect(limits.getByRole("meter", { name: "Rounds of refinement" })).toHaveAttribute(
     "aria-valuetext",
     "1 of 1",
@@ -154,8 +161,12 @@ test("start a mission, answer its question and read the result as it arrives", a
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
 
-  // A product in the result leads to its own page.
+  // A product in the result leads to what the run found about it, and from there to the product.
   await result.getByRole("link", { name: "Garlic Press" }).click();
+  await expect(page.getByRole("heading", { name: "Garlic Press" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Why it is not ranked" })).toBeVisible();
+  await page.getByRole("link", { name: "Open the product and its history" }).click();
+  await expect(page).toHaveURL(/\/products\/B0RES00001$/);
   await expect(page.getByRole("heading", { name: "Garlic Press" })).toBeVisible();
 
   // The list shows the mission with how it ended, and it can be deleted.

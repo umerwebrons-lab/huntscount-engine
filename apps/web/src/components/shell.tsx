@@ -24,7 +24,7 @@ export function useWorkspace(): Workspace {
   return value;
 }
 
-const PLANNED = ["Opportunity ranking", "Supplier Hub", "Reports"];
+const PLANNED = ["Supplier Hub"];
 
 function CreateWorkspace({ onCreated }: { onCreated: (id: string) => void }) {
   const [error, setError] = useState("");
@@ -127,7 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside
-        className="space-y-5 border-b p-4 lg:w-60 lg:border-r lg:border-b-0"
+        className="space-y-5 border-b p-4 lg:w-60 lg:border-r lg:border-b-0 print:hidden"
         style={{ borderColor: "var(--border)", background: "var(--panel)" }}
       >
         <p className="font-bold">Hunt Scout Engine</p>
@@ -194,7 +194,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-6">
+      <main className="min-w-0 flex-1 p-6 print:p-0">
         {creating || !membership ? (
           <CreateWorkspace
             onCreated={(id) => {

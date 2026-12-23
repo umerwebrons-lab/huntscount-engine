@@ -51,6 +51,23 @@ describe("the mission form", () => {
     expect(missionProblems(form({ maxCalls: "0", maxMinutes: "120" }))).toEqual({});
   });
 
+  it("takes planning figures or leaves them to the defaults", () => {
+    expect(
+      missionProblems(form({ adsShare: "0", returnRate: "7.5", firstOrderUnits: "300", landedShare: "30" })),
+    ).toEqual({});
+    expect(
+      missionProblems(form({ adsShare: "100", returnRate: "x", firstOrderUnits: "0", landedShare: "0" })),
+    ).toEqual({
+      adsShare: "A percentage from 0 to below 100, or leave it empty.",
+      returnRate: "A percentage from 0 to below 100, or leave it empty.",
+      firstOrderUnits: "A whole number from 1 to 1,000,000, or leave it empty.",
+      landedShare: "A percentage above 0 and below 100, or leave it empty.",
+    });
+    expect(missionProblems(form({ firstOrderUnits: "2.5" }))).toHaveProperty("firstOrderUnits");
+    expect(missionProblems(form({ firstOrderUnits: "1000001" }))).toHaveProperty("firstOrderUnits");
+    expect(missionProblems(form({ landedShare: "100" }))).toHaveProperty("landedShare");
+  });
+
   it("splits search words into tidy, unique sets", () => {
     expect(splitWords(" garlic   press \n\nGarlic press\nlemon squeezer; zester ")).toEqual([
       "garlic press",
@@ -83,8 +100,26 @@ describe("the mission form", () => {
         categories_include: ["Kitchen"],
         categories_exclude: ["Toys"],
         keywords: ["garlic press"],
+        risk_tolerance: "medium",
+        ads_share: null,
+        return_rate: null,
+        landed_cost_share: null,
+        first_order_units: null,
       },
       limits: { provider_calls: 10 },
+    });
+  });
+
+  it("sends planning figures as rates and the order size as a number", () => {
+    const sent = missionBody(
+      form({ adsShare: "10", returnRate: "7.5", firstOrderUnits: "300", landedShare: "30", risk: "low" }),
+    );
+    expect(sent.constraints).toMatchObject({
+      risk_tolerance: "low",
+      ads_share: "0.1",
+      return_rate: "0.075",
+      landed_cost_share: "0.3",
+      first_order_units: 300,
     });
   });
 });
@@ -112,6 +147,28 @@ describe("showing a run", () => {
       { label: "Categories", value: "Kitchen" },
       { label: "Search words", value: "garlic press; zester" },
     ]);
+    // Planning figures appear only when they were chosen; the usual order of results is not named.
+    expect(
+      constraintLines({
+        capital_usd: "15000",
+        target_margin_after_ads: "0.18",
+        categories_include: [],
+        risk_tolerance: "low",
+        ads_share: "0.1",
+        return_rate: "0.075",
+        landed_cost_share: "0.3",
+        first_order_units: 1500,
+      }).slice(4),
+    ).toEqual([
+      { label: "Advertising, as a share of sales", value: "10%" },
+      { label: "Units returned", value: "7.5%" },
+      { label: "Units in a first order", value: "1,500" },
+      { label: "Your guess at the landed cost", value: "30% of the price" },
+      { label: "Order of results", value: "Cautious" },
+    ]);
+    expect(
+      constraintLines({ capital_usd: "1", target_margin_after_ads: "0.2", risk_tolerance: "medium" }),
+    ).toHaveLength(4);
     expect(changeLines({ price_min: "20", price_max: null }, { price_min: "15.00", price_max: "37.50" })).toEqual([
       "Lowest price: $20.00 → $15.00",
       "Highest price: not set → $37.50",
@@ -147,10 +204,17 @@ describe("showing a run", () => {
       started_at: null,
       finished_at: null,
     });
-    const groups = byStage([step(1, "plan"), step(2, "screen"), step(3, "screen"), step(4, "validate")]);
+    const groups = byStage([
+      step(1, "plan"),
+      step(2, "screen"),
+      step(3, "screen"),
+      step(4, "analyse"),
+      step(5, "validate"),
+    ]);
     expect(groups.map((g) => [g.label, g.steps.length])).toEqual([
       ["Plan", 1],
       ["Screen", 2],
+      ["Score", 1],
       ["Check", 1],
     ]);
   });

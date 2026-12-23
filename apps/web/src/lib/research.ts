@@ -1,4 +1,4 @@
-import { isAmount, percentToRate, rateToPercent, usd } from "./decimal";
+import { isAmount, percentToRate, rateToPercent, units, usd } from "./decimal";
 
 export type RunStatus =
   | "queued"
@@ -14,6 +14,7 @@ export type RunStatus =
   | "cancelling"
   | "cancelled";
 export type Depth = "quick" | "standard" | "deep";
+export type Risk = "low" | "medium" | "high";
 type Tone = "good" | "warning" | "critical" | "neutral";
 type Shown = { label: string; mark: string; tone: Tone };
 
@@ -54,6 +55,7 @@ export const STAGES: Record<string, string> = {
   discover: "Discover",
   screen: "Screen",
   refresh: "Refresh",
+  analyse: "Score",
   validate: "Check",
 };
 
@@ -148,6 +150,13 @@ export type RunResult = {
   listed: number;
   notes: string[];
   failures: string[];
+  /** Absent on runs made before results were scored. */
+  ranking?: {
+    profile: string;
+    counts: Record<string, number>;
+    kept: number;
+    challenged: Record<string, number>;
+  };
 };
 export type Budget = { steps: number; provider_calls: number; refinements: number; seconds: number };
 export type Run = {
@@ -206,6 +215,14 @@ export type Estimate = {
   seconds: Range;
   cost_usd: string;
   budget: Budget;
+  /** How many of the products that fit could be ranked with what is known today. */
+  ranking: {
+    counts: Record<string, number>;
+    blocked_by: string[];
+    defaults: string[];
+    profile: string;
+    calibrated: boolean;
+  } | null;
 };
 
 // --- the mission form ----------------------------------------------------------------------
@@ -224,6 +241,13 @@ export type MissionForm = {
   keywords: string;
   maxCalls: string;
   maxMinutes: string;
+  /** Planning figures, as percentages. Empty means the default is used and named. */
+  adsShare: string;
+  returnRate: string;
+  firstOrderUnits: string;
+  /** The user's own guess at the landed cost, as a percentage of the price. */
+  landedShare: string;
+  risk: Risk;
 };
 
 export const BLANK_MISSION: MissionForm = {
@@ -238,7 +262,30 @@ export const BLANK_MISSION: MissionForm = {
   keywords: "",
   maxCalls: "",
   maxMinutes: "",
+  adsShare: "",
+  returnRate: "",
+  firstOrderUnits: "",
+  landedShare: "",
+  risk: "medium",
 };
+
+export const RISKS: { key: Risk; label: string; detail: string }[] = [
+  {
+    key: "low",
+    label: "Cautious",
+    detail: "Results that rest on thin evidence fall furthest in the order.",
+  },
+  {
+    key: "medium",
+    label: "Balanced",
+    detail: "Evidence counts for about a third of a result's place in the order.",
+  },
+  {
+    key: "high",
+    label: "Bold",
+    detail: "The score decides the order almost alone; thin evidence costs little.",
+  },
+];
 
 const WORDS = /^[\p{L}\p{N}_ .,'&/()%+-]+$/u;
 const WHOLE = /^\d+$/;
@@ -287,6 +334,17 @@ export function missionProblems(form: MissionForm): Partial<Record<keyof Mission
     (!WHOLE.test(form.maxMinutes.trim()) || Number(form.maxMinutes) < 1 || Number(form.maxMinutes) > 120)
   )
     problems.maxMinutes = "A whole number from 1 to 120, or leave it empty.";
+  for (const key of ["adsShare", "returnRate"] as const) {
+    const value = form[key].trim();
+    if (value && (!isAmount(value) || Number(value) >= 100))
+      problems[key] = "A percentage from 0 to below 100, or leave it empty.";
+  }
+  const guess = form.landedShare.trim();
+  if (guess && (!isAmount(guess) || Number(guess) <= 0 || Number(guess) >= 100))
+    problems.landedShare = "A percentage above 0 and below 100, or leave it empty.";
+  const order = form.firstOrderUnits.trim();
+  if (order && (!WHOLE.test(order) || Number(order) < 1 || Number(order) > 1_000_000))
+    problems.firstOrderUnits = "A whole number from 1 to 1,000,000, or leave it empty.";
   return problems;
 }
 
@@ -306,6 +364,11 @@ export function missionBody(form: MissionForm) {
       categories_include: form.include,
       categories_exclude: form.exclude.filter((name) => !form.include.includes(name)),
       keywords: splitWords(form.keywords),
+      risk_tolerance: form.risk,
+      ads_share: form.adsShare.trim() ? percentToRate(form.adsShare.trim()) : null,
+      return_rate: form.returnRate.trim() ? percentToRate(form.returnRate.trim()) : null,
+      landed_cost_share: form.landedShare.trim() ? percentToRate(form.landedShare.trim()) : null,
+      first_order_units: form.firstOrderUnits.trim() ? Number(form.firstOrderUnits) : null,
     },
     limits,
   };
@@ -340,6 +403,20 @@ export function constraintLines(constraints: Record<string, unknown>): Fact[] {
   lines.push({ label: "Categories", value: include.length ? include.join(", ") : "Any" });
   if (exclude.length) lines.push({ label: "Never these categories", value: exclude.join(", ") });
   if (words.length) lines.push({ label: "Search words", value: words.join("; ") });
+  const percentage = (value: unknown) => `${rateToPercent(text(value))}%`;
+  if (text(constraints.ads_share))
+    lines.push({ label: "Advertising, as a share of sales", value: percentage(constraints.ads_share) });
+  if (text(constraints.return_rate))
+    lines.push({ label: "Units returned", value: percentage(constraints.return_rate) });
+  if (text(constraints.first_order_units))
+    lines.push({ label: "Units in a first order", value: units(text(constraints.first_order_units)) });
+  if (text(constraints.landed_cost_share))
+    lines.push({
+      label: "Your guess at the landed cost",
+      value: `${percentage(constraints.landed_cost_share)} of the price`,
+    });
+  const risk = RISKS.find((r) => r.key === text(constraints.risk_tolerance));
+  if (risk && risk.key !== "medium") lines.push({ label: "Order of results", value: risk.label });
   return lines;
 }
 

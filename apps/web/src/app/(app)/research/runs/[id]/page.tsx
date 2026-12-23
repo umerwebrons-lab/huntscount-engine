@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { NotRankedTable, RankedTable } from "@/components/research/opportunity";
 import { LimitMeter, StatusBadge } from "@/components/research/status";
 import { useWorkspace } from "@/components/shell";
 import { ErrorState, Loading } from "@/components/states";
 import { ApiError, api } from "@/lib/client";
 import { units, usd } from "@/lib/decimal";
+import { downloadReport, type OpportunityList } from "@/lib/opportunities";
 import {
   STATUS,
   STEP_STATUS,
@@ -228,6 +230,8 @@ export default function RunPage() {
   const [log, setLog] = useState<RunEvent[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [found, setFound] = useState<OpportunityList | null>(null);
+  const [foundFailure, setFoundFailure] = useState("");
   const refresh = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
@@ -264,6 +268,35 @@ export default function RunPage() {
     };
   }, [id, orgId, load]);
 
+  // Scored results are read once the run has written its result.
+  const scored = !!run?.result?.ranking;
+  useEffect(() => {
+    if (!scored) return;
+    let current = true;
+    api<OpportunityList>(`runs/${id}/opportunities`, { orgId }).then(
+      (list) => {
+        if (!current) return;
+        setFound(list);
+        setFoundFailure("");
+      },
+      (e: unknown) => {
+        if (current) setFoundFailure(e instanceof ApiError ? e.message : "The results could not be read.");
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [scored, id, orgId]);
+
+  async function download() {
+    setError("");
+    try {
+      await downloadReport(orgId, id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The file could not be made.");
+    }
+  }
+
   async function act(path: string, body: unknown, fallback: string): Promise<Run | null> {
     setError("");
     setBusy(true);
@@ -297,6 +330,9 @@ export default function RunPage() {
   const pending = run.approvals.filter((a) => a.status === "pending");
   const answered = run.approvals.filter((a) => a.status !== "pending");
   const result = run.result;
+  const ranked = found?.items.filter((item) => item.status === "ranked") ?? [];
+  const unranked = found?.items.filter((item) => item.status !== "ranked") ?? [];
+  const reportReady = run.status === "completed" || run.status === "completed_partial";
   const lines = log.map((event) => ({ event, text: describeEvent(event) })).filter((line) => line.text);
 
   return (
@@ -382,8 +418,9 @@ export default function RunPage() {
           <p>{result.summary}</p>
           <p className="muted text-sm">
             {result.counts.screened} screened · {result.counts.candidates} fit · {result.counts.added} added
-            from Amazon · {result.counts.read} read from Amazon. Products are listed by name: ranking
-            by opportunity is not built yet.
+            from Amazon · {result.counts.read} read from Amazon.
+            {!result.ranking &&
+              " This run was made before results were scored, so its products are listed by name."}
           </p>
           {result.failures.length > 0 && (
             <div>
@@ -404,7 +441,45 @@ export default function RunPage() {
               ))}
             </ul>
           )}
-          {result.candidates.length > 0 && (
+          {result.ranking && reportReady && (
+            <p className="flex flex-wrap gap-2">
+              <Link href={`/research/runs/${id}/report`} className="btn inline-block">
+                Open the report
+              </Link>
+              <button type="button" className="btn" onClick={() => void download()}>
+                Download for a spreadsheet
+              </button>
+            </p>
+          )}
+          {foundFailure && (
+            <p role="alert" style={{ color: "var(--critical)" }}>
+              The results could not be shown: {foundFailure}
+            </p>
+          )}
+          {result.ranking && result.ranking.kept < result.counts.candidates && (
+            <p className="muted text-sm">
+              {units(result.ranking.kept)} of the {units(result.counts.candidates)} that fit are kept:
+              the best-ranked first.
+            </p>
+          )}
+          {ranked.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="font-medium">Ranked, best first</h3>
+              <RankedTable items={ranked} />
+              <p className="muted text-sm">
+                The highest landed cost is the most one unit may cost you, delivered to Amazon,
+                and still leave your margin. Open a result for its evidence and the case against
+                it.
+              </p>
+            </div>
+          )}
+          {unranked.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="font-medium">Not ranked</h3>
+              <NotRankedTable items={unranked} />
+            </div>
+          )}
+          {!result.ranking && result.candidates.length > 0 && (
             <div className="overflow-x-auto">
               <table className="numbers w-full text-sm">
                 <caption className="sr-only">Products that fit the constraints</caption>

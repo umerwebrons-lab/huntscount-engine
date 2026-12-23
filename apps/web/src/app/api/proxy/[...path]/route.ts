@@ -38,9 +38,19 @@ async function forward(request: Request, { params }: Context) {
       },
     });
   }
-  return new NextResponse(response.status === 204 ? null : await response.text(), {
+  const passed = new Headers({
+    "Content-Type": response.headers.get("content-type") ?? "application/json",
+  });
+  // A file to save keeps its name, and is never kept by a cache.
+  const disposition = response.headers.get("content-disposition");
+  if (disposition) {
+    passed.set("Content-Disposition", disposition);
+    passed.set("Cache-Control", "no-store");
+  }
+  // Passed on as bytes, so that nothing in the body is decoded and changed on the way.
+  return new NextResponse(response.status === 204 ? null : await response.arrayBuffer(), {
     status: response.status,
-    headers: { "Content-Type": response.headers.get("content-type") ?? "application/json" },
+    headers: passed,
   });
 }
 

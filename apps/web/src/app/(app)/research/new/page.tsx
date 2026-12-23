@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useWorkspace } from "@/components/shell";
 import { ApiError, api } from "@/lib/client";
+import { defaultsText } from "@/lib/opportunities";
 import {
   BLANK_MISSION,
   DEPTHS,
+  RISKS,
   duration,
   missionBody,
   missionProblems,
@@ -32,7 +34,18 @@ function Field({
 }: {
   label: string;
   hint?: string;
-  name: "name" | "capital" | "margin" | "priceMin" | "priceMax" | "maxCalls" | "maxMinutes";
+  name:
+    | "name"
+    | "capital"
+    | "margin"
+    | "priceMin"
+    | "priceMax"
+    | "maxCalls"
+    | "maxMinutes"
+    | "adsShare"
+    | "returnRate"
+    | "firstOrderUnits"
+    | "landedShare";
   form: MissionForm;
   problems: Problems;
   show: boolean;
@@ -191,6 +204,32 @@ function EstimatePanel({ estimate, failure }: { estimate: Estimate | null; failu
           {note}
         </p>
       ))}
+      {estimate.ranking?.blocked_by.map((stop) => (
+        <p key={stop} className="text-sm">
+          <span aria-hidden="true">! </span>
+          Nothing can be ranked yet. {stop}
+          {stop.includes("Reference data") && (
+            <>
+              {" "}
+              <Link href="/reference-data" className="underline">
+                Open Reference data
+              </Link>
+            </>
+          )}
+        </p>
+      ))}
+      {estimate.ranking && estimate.ranking.defaults.length > 0 && (
+        <p className="muted text-sm">
+          Defaults will be used for {defaultsText(estimate.ranking.defaults)}. Your own figures
+          go under Your plan.
+        </p>
+      )}
+      {estimate.ranking && !estimate.ranking.calibrated && (
+        <p className="muted text-sm">
+          Scores use the profile {estimate.ranking.profile}. Its weights are judgement: they have
+          not been checked against what products went on to earn.
+        </p>
+      )}
     </div>
   );
 }
@@ -346,9 +385,83 @@ export default function NewMission() {
             />
           </div>
           <p className="muted text-sm">
-            Capital and the margin target are kept with the mission. They do not change which
-            products pass the screen: ranking by profit and capital is not built yet.
+            Capital and the margin target decide the most each product may cost you to land. They
+            do not change which products pass the screen.
           </p>
+
+          <fieldset>
+            <legend className="font-medium">Your plan</legend>
+            <p className="muted text-sm">
+              Used to work out what each product may cost. Leave a field empty and a default is
+              used and named in every result.
+            </p>
+            <div className="mt-2 grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Advertising, as a share of sales"
+                name="adsShare"
+                hint="Empty: 12%."
+                inputMode="decimal"
+                suffix="%"
+                form={form}
+                problems={problems}
+                show={tried}
+                onChange={change}
+              />
+              <Field
+                label="Units returned"
+                name="returnRate"
+                hint="Empty: 5%."
+                inputMode="decimal"
+                suffix="%"
+                form={form}
+                problems={problems}
+                show={tried}
+                onChange={change}
+              />
+              <Field
+                label="Units in a first order"
+                name="firstOrderUnits"
+                hint="Empty: 500. Your capital has to pay for them."
+                inputMode="numeric"
+                form={form}
+                problems={problems}
+                show={tried}
+                onChange={change}
+              />
+              <Field
+                label="Your guess at the landed cost"
+                name="landedShare"
+                hint="Optional, as a share of the price. Shown beside the limit; it never changes a score."
+                inputMode="decimal"
+                suffix="%"
+                form={form}
+                problems={problems}
+                show={tried}
+                onChange={change}
+              />
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="font-medium">How much thin evidence should cost a result</legend>
+            <div className="mt-2 space-y-2">
+              {RISKS.map((risk) => (
+                <label key={risk.key} className="flex items-start gap-2">
+                  <input
+                    type="radio"
+                    name="risk"
+                    className="mt-1"
+                    checked={form.risk === risk.key}
+                    onChange={() => change("risk", risk.key)}
+                  />
+                  <span>
+                    <span className="font-medium">{risk.label}</span>
+                    <span className="muted block text-sm">{risk.detail}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           {categories.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-2">
