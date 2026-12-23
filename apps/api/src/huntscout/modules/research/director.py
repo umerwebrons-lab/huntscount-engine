@@ -224,8 +224,31 @@ def next_action(view: View) -> Action:
                 ]
             )
 
-    # 5. Score what fits: demand, competition and what each product may cost.
-    based_on = {"screen": str(screened.id)}
+    # 5. Look up recalls of the kinds of product that fit, in the public record.
+    if capabilities.get("recalls") and not any(s.stage == "recalls" for s in view.steps):
+        kinds = list(found.get("recall_words", []))[: min(depth.recall_searches, calls_left)]
+        if kinds:
+            return Add(
+                [
+                    StepSpec(
+                        "recalls",
+                        "recall_search",
+                        f'Search recalls for "{kind}"',
+                        {"words": kind},
+                        critical=False,
+                    )
+                    for kind in kinds
+                ]
+            )
+
+    # 6. Score what fits: demand, competition and what each product may cost.
+    # A new attempt at the recalls is a new reason to score again.
+    looked_up = sorted(
+        str(s.id) for s in view.steps if s.kind == "recall_search" and s.status == "succeeded"
+    )
+    based_on: dict[str, Any] = {"screen": str(screened.id)}
+    if looked_up:
+        based_on["recalls"] = looked_up
     analysed = next(
         (
             s
@@ -246,7 +269,7 @@ def next_action(view: View) -> Action:
             ]
         )
 
-    # 6. Argue against the results, then write them up.
+    # 7. Argue against the results, then write them up.
     checked = {"analysis": str(analysed.id)}
     if not any(
         s.kind == "challenge" and s.input == checked and s.status == "succeeded" for s in view.steps

@@ -9,7 +9,7 @@ Every sentence produced here names the evidence it rests on, by key.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -22,7 +22,7 @@ from huntscout.modules.compliance import rules as compliance
 from huntscout.modules.finance import fees
 from huntscout.modules.finance.money import exact
 from huntscout.modules.profitlab import reference
-from huntscout.modules.research import screen
+from huntscout.modules.research import kind, screen
 from huntscout.modules.research.economics import AmazonFees, Economics, Plan, cost_ceiling
 from huntscout.modules.scoring import engine as scoring
 from huntscout.modules.scoring.profile import Profile
@@ -146,6 +146,23 @@ class FeeCategory:
 
 
 @dataclass(frozen=True)
+class RecallCount:
+    """What one search of the published recalls found for one kind of product."""
+
+    words: str
+    # Recalls dated on this day or later are counted.
+    since: date
+    count: int
+    # True when there may be more than were counted: the source lists only its newest.
+    capped: bool
+    retrieved_on: date
+    source: str
+    url: str
+    # The newest of them: number, date, title and a link to the commission's page.
+    latest: tuple[dict[str, Any], ...] = ()
+
+
+@dataclass(frozen=True)
 class Setting:
     """What holds for every product of one run."""
 
@@ -159,6 +176,8 @@ class Setting:
     # The rules products are compared with, and the regulated kinds the mission allows.
     rules: compliance.RuleSet = compliance.CURRENT
     allowed: frozenset[str] = frozenset()
+    # What the run's searches of the published recalls found, by the words searched.
+    recalls: Mapping[str, RecallCount] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -187,6 +206,8 @@ class Analysed:
     figures: dict[str, Any]
     # The rules and the gaps the product's name and category point at.
     compliance: dict[str, Any]
+    # What a search of the published recalls found for this kind of product, if one ran.
+    recalls: dict[str, Any] | None = None
 
 
 class FeeSource(Protocol):
@@ -1257,11 +1278,6 @@ def _compliance(work: _Work, product: ProductOut) -> dict[str, Any]:
             "Read the pages the rules come from. What they ask for costs money and time that "
             "are not in the sums here.",
         )
-    work.lever(
-        "compliance",
-        "Recalls of this kind of product are not counted in a mission yet. They can be looked "
-        "up under Product checks.",
-    )
     return {
         "rule_set": rule_set.version,
         "as_of": rule_set.as_of.isoformat(),
@@ -1272,6 +1288,110 @@ def _compliance(work: _Work, product: ProductOut) -> dict[str, Any]:
             {"key": gap.key, "label": gap.label, "named": gap.named, "text": gap.text}
             for gap in rule_set.standing
         ],
+    }
+
+
+RECALLS_BY = "U.S. Consumer Product Safety Commission"
+
+
+def _recalls(work: _Work, product: ProductOut) -> dict[str, Any] | None:
+    """Recalls of things of this name: a count from the public record, if it was searched."""
+    words = kind.words_for(product.title, product.brand)
+    if words is None:
+        work.lever(
+            "compliance",
+            "The product's name gives no words to search the published recalls with. "
+            "Product checks searches them with words of your own.",
+        )
+        return None
+    found = work.setting.recalls.get(words)
+    if found is None:
+        work.lever(
+            "compliance",
+            f'Recalls of products named "{words}" were not looked up in this run. A standard '
+            "or deep mission looks them up once the recalls source has answered a check under "
+            "Data sources. Product checks does it for any words.",
+        )
+        return None
+    since = found.since.isoformat()
+    number = ("at least " if found.capped else "") + _count(found.count, "recall", "recalls")
+    shown = "None found" if found.count == 0 else number[0].upper() + number[1:]
+    words_key = work.fact(
+        Fact(
+            key="recalls.words",
+            label="Words searched for recalls",
+            value=words,
+            kind="calculation",
+            data_class="platform_estimate",
+            source="Worked out from the product's name",
+            observed_on=work.setting.today,
+            method=kind.METHOD,
+        )
+    )
+    count_key = work.fact(
+        Fact(
+            key="recalls.count",
+            label=f"Recalls dated {since} or later",
+            value=shown,
+            kind="lookup",
+            data_class="observed",
+            source=found.source,
+            observed_on=found.retrieved_on,
+            method=(
+                f'Recalls published by the {RECALLS_BY} that name "{words}" as whole words, '
+                f"in a product or in the title, dated {since} or later. The source is asked "
+                "for names that contain the words, and what it returns is checked."
+            ),
+            inputs=(words_key,),
+        )
+    )
+    # The count is the commission's; that these words name this product is our guess.
+    work.metric(
+        "recalls",
+        D(found.count),
+        work.weakest("observed", "platform_estimate"),
+        max(0, (work.setting.today - found.retrieved_on).days),
+        1,
+        shown,
+    )
+    work.cites["recalls"] = (count_key, words_key)
+    if found.count == 0:
+        work.find(
+            "recalls_none",
+            "compliance",
+            f'A search of the recalls published by the {RECALLS_BY} for "{words}" found '
+            f"none dated {since} or later. The words were worked out from the product's name, "
+            "and other words for the same thing may find some.",
+            count_key,
+            words_key,
+        )
+    else:
+        one = found.count == 1 and not found.capped
+        work.find(
+            "recalls_found",
+            "compliance",
+            f"The {RECALLS_BY} has published {number} that {'names' if one else 'name'} "
+            f'"{words}", dated {since} or later. {"It is" if one else "They are"} of particular '
+            f"products, not of this one, and {'shows' if one else 'show'} what has gone wrong "
+            "with things of this kind.",
+            count_key,
+            words_key,
+        )
+    work.lever(
+        "compliance",
+        "Check the words that were searched for recalls. Product checks searches the recalls "
+        "with words of your own and shows each one.",
+    )
+    return {
+        "words": words,
+        "since": since,
+        "count": found.count,
+        "capped": found.capped,
+        "retrieved_on": found.retrieved_on.isoformat(),
+        "source": found.source,
+        "url": found.url,
+        "latest": [dict(item) for item in found.latest],
+        "evidence": count_key,
     }
 
 
@@ -1305,6 +1425,7 @@ def analyse(
     )
     _stability(work, history)
     checked = _compliance(work, product)
+    recalled = _recalls(work, product)
     if work.draft_fees:
         work.lever(
             "profitability",
@@ -1357,4 +1478,5 @@ def analyse(
         shown=work.shown,
         figures=figures,
         compliance=checked,
+        recalls=recalled,
     )

@@ -109,17 +109,7 @@ class RecallsOut(BaseModel):
 @router.get("/lookups/recalls", response_model=RecallsOut)
 def lookup_recalls(q: Words, actor: OrgActor = Researcher) -> RecallsOut:
     """Recalls whose product name contains the words given."""
-    query = " ".join(q.split())
-    result, source = service.lookup(
-        actor,
-        cpsc.KEY,
-        "search",
-        (query.lower(),),
-        timedelta(hours=12),
-        cpsc.RecallResult,
-        lambda: cpsc.search(query),
-        cpsc.PAGE,
-    )
+    result, source = service.recall_search(actor, q)
     return RecallsOut(
         source=source, data_class="observed", caveats=_caveats(cpsc.KEY), result=result
     )

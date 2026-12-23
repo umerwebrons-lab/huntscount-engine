@@ -36,6 +36,8 @@ DOMINANT_BRAND = D("0.50")
 FALLING = D("-0.20")
 # This many cautions, or one serious doubt, and the result is marked as weak.
 WEAK_AT_CAUTIONS = 3
+# This many recalls of things of the same name in five years is a caution, not a note.
+RECALLS_CAUTION_AT = 5
 
 AGEING = ("price", "bsr", "monthly_sales", "monthly_revenue", "review_count", "rating")
 
@@ -400,7 +402,31 @@ def challenge(
             "rule.set",
         )
 
-    # 9. What is not known at all.
+    # 9. Recalls of things of this name.
+    recalls = detail.get("recalls") or {}
+    if recalls:
+        searched, number = str(recalls.get("words", "")), int(recalls.get("count", 0))
+        if number == 0:
+            add(
+                "recalls_words",
+                "note",
+                f'No recall was found for "{searched}". Those words were worked out from the '
+                "name by rule, so this is a search that found nothing, not a safety record.",
+                "recalls.count",
+            )
+        else:
+            more = "At least " if recalls.get("capped") else ""
+            counted = f"{number} recall" + ("" if number == 1 else "s")
+            add(
+                "recalls_found",
+                "caution" if number >= RECALLS_CAUTION_AT else "note",
+                f'{more}{counted} of products named "{searched}" since '
+                f"{recalls.get('since', '')}. Read what went wrong in them before settling on "
+                "a design or a supplier.",
+                "recalls.count",
+            )
+
+    # 10. What is not known at all.
     unknown = [
         str(d.get("label", d.get("key", "")))
         for d in detail.get("dimensions", [])

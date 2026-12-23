@@ -443,7 +443,13 @@ def test_a_run_plans_screens_checks_and_completes(stocked):
         run["result"]["candidates"][1] | {"title": "Garlic Press", "price": "19.99"}
         == (run["result"]["candidates"][1])
     )
-    assert run["result"]["counts"] == {"screened": 8, "candidates": 3, "added": 0, "read": 0}
+    assert run["result"]["counts"] == {
+        "screened": 8,
+        "candidates": 3,
+        "added": 0,
+        "read": 0,
+        "recall_searches": 0,
+    }
     assert run["result"]["failures"] == []
     # Five steps, nothing asked of any data source, and no money.
     assert run["spent"]["steps"] == 5
@@ -1025,7 +1031,13 @@ def test_a_connected_account_finds_adds_and_reads_items_within_the_call_limit(
     ]
     assert [s["stage"] for s in run["steps"]][1:4] == ["discover"] * 3
     assert run["steps"][1]["output"]["data"]["new_asins"] == ["B0AAAAAAA1", "B0AAAAAAA9"]
-    assert run["result"]["counts"] == {"screened": 2, "candidates": 2, "added": 2, "read": 2}
+    assert run["result"]["counts"] == {
+        "screened": 2,
+        "candidates": 2,
+        "added": 2,
+        "read": 2,
+        "recall_searches": 0,
+    }
     assert [c["asin"] for c in run["result"]["candidates"]] == ["B0AAAAAAA1", "B0AAAAAAA9"]
     assert run["result"]["candidates"][0]["price"] == "16.99"
     # Every real request is counted once: sign-in, one search, two calls for each item.

@@ -454,7 +454,9 @@ def test_the_rules_that_match_count_in_the_score_and_no_match_is_not_full_marks(
     )
     assert "regulated" not in doubts(press)
     assert "Read the pages the rules come from." in levers(press)
-    assert "Recalls of this kind of product are not counted in a mission yet." in levers(stand)
+    assert 'Recalls of products named "phone stand" were not looked up in this run.' in levers(
+        stand
+    )
 
     evidence = client.get(
         f"{API}/opportunities/{items[TOWEL]['id']}/evidence", headers=viewer.headers(org)

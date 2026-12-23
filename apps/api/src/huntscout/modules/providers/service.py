@@ -413,6 +413,28 @@ def lookup[T: BaseModel](
     return result, source
 
 
+# --- recalls ------------------------------------------------------------------------------
+
+RECALLS = cpsc.KEY
+# How long one answer about recalls is reused. Recalls are published a few times a week.
+RECALLS_FRESH = timedelta(hours=12)
+
+
+def recall_search(actor: OrgActor, words: str) -> tuple[cpsc.RecallResult, Source]:
+    """Recalls whose product name contains the words. One cache for every caller."""
+    query = " ".join(words.split())
+    return lookup(
+        actor,
+        cpsc.KEY,
+        "search",
+        (query.lower(),),
+        RECALLS_FRESH,
+        cpsc.RecallResult,
+        lambda: cpsc.search(query),
+        cpsc.PAGE,
+    )
+
+
 # --- Amazon, with the workspace's own account ----------------------------------------------
 
 _OK = "The last call succeeded."

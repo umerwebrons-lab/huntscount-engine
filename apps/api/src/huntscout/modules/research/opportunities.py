@@ -193,6 +193,7 @@ def detail_of(a: Analysed, setting: Setting) -> dict[str, Any]:
         "risk_tolerance": setting.risk_tolerance,
         "unknown_points": _plain(setting.profile.unknown_points),
         "compliance": a.compliance,
+        "recalls": a.recalls,
         "critique": None,
     }
 

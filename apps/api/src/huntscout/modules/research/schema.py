@@ -139,6 +139,8 @@ class DepthPlan:
     # search may add to the catalog.
     read_items: int
     add_items: int
+    # How many kinds of product may be searched for in the public record of recalls.
+    recall_searches: int = 0
 
 
 DEPTHS: dict[str, DepthPlan] = {
@@ -146,10 +148,22 @@ DEPTHS: dict[str, DepthPlan] = {
         steps=20, provider_calls=0, refinements=0, seconds=300, read_items=0, add_items=0
     ),
     "standard": DepthPlan(
-        steps=60, provider_calls=40, refinements=1, seconds=900, read_items=10, add_items=5
+        steps=60,
+        provider_calls=40,
+        refinements=1,
+        seconds=900,
+        read_items=10,
+        add_items=5,
+        recall_searches=15,
     ),
     "deep": DepthPlan(
-        steps=150, provider_calls=120, refinements=2, seconds=1800, read_items=30, add_items=10
+        steps=150,
+        provider_calls=120,
+        refinements=2,
+        seconds=1800,
+        read_items=30,
+        add_items=10,
+        recall_searches=50,
     ),
 }
 

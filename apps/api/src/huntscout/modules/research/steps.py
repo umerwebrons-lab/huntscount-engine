@@ -4,7 +4,8 @@ A handler reads and writes through the other modules' services, inside the trans
 engine gives it. It returns what it found; the engine records the outcome.
 """
 
-from collections.abc import Callable, Iterable
+from collections import Counter
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
@@ -15,7 +16,7 @@ from huntscout.modules.compliance import rules as compliance
 from huntscout.modules.identity.deps import OrgActor
 from huntscout.modules.profitlab import reference
 from huntscout.modules.providers import service as sources
-from huntscout.modules.research import analysis, economics, opportunities, screen
+from huntscout.modules.research import analysis, economics, kind, opportunities, screen
 from huntscout.modules.research.models import Mission, Run, Step
 from huntscout.modules.research.schema import DEPTHS, Constraints, DepthPlan
 from huntscout.modules.scoring.profile import PROFILE_V1
@@ -135,6 +136,19 @@ def survey(
             f"No {' or '.join(tables)} table is in force, so products can be screened but not "
             "ranked. Import the fee tables under Reference data."
         )
+    recalls = sources.get_provider(actor, sources.RECALLS)
+    recalls_wanted = budget_calls > 0 and depth.recall_searches > 0
+    look_up = recalls_wanted and recalls.state == "verified_live"
+    if recalls_wanted and recalls.state == "failing":
+        notes.append(
+            "The last call to the recalls source failed, so recalls are not looked up in "
+            "this run. Check it under Data sources."
+        )
+    elif recalls_wanted and not look_up:
+        notes.append(
+            "Recalls are not looked up: the recalls source has not answered a check in this "
+            "workspace yet. Check it under Data sources, then start a mission again."
+        )
     can = wanted and usable
     words = list(constraints.keywords) if can and depth.add_items else []
     account = "Not connected" if not amazon.has_credential else "Connected" if usable else "Failing"
@@ -143,6 +157,7 @@ def survey(
         "amazon": account,
         "search_words": words,
         "read_amazon": bool(can and depth.read_items),
+        "recalls": look_up,
         "fee_tables_missing": tables,
         "notes": notes,
         "strategies": [
@@ -171,6 +186,18 @@ def survey(
                     if can and depth.read_items
                     else "Needs a connected Amazon account, standard or deep depth and calls "
                     "allowed."
+                ),
+            },
+            {
+                "key": "recall_search",
+                "name": "Look up recalls of the kinds of product that fit",
+                "used": look_up,
+                "why": (
+                    f"Up to {depth.recall_searches} kinds of product, in the recalls the "
+                    "Consumer Product Safety Commission has published."
+                    if look_up
+                    else "Needs standard or deep depth, calls allowed and a recalls source "
+                    "that has answered a check."
                 ),
             },
         ],
@@ -250,6 +277,13 @@ def items(products: Iterable[catalog.ProductOut]) -> list[screen.Item]:
     ]
 
 
+def recall_words(products: Iterable[catalog.ProductOut]) -> list[str]:
+    """The kinds of product to look up, each once: the kind most products share first."""
+    words = [kind.words_for(p.title, p.brand) for p in products]
+    counted = Counter(w for w in words if w is not None)
+    return sorted(counted, key=lambda w: (-counted[w], w))
+
+
 def _near(found: screen.Near | None) -> dict[str, Any] | None:
     if found is None:
         return None
@@ -268,6 +302,7 @@ def _screen(ctx: Context) -> dict[str, Any]:
         notes.append(f"Only the first {CATALOG_LIMIT} products of the catalog were looked at.")
     found = screen.screen(items(products), ctx.constraints)
     passed = sorted(found.passed, key=lambda item: (item.title.casefold(), item.asin))
+    fitting = {item.asin for item in passed}
     return result(
         f"{len(passed)} of {_count(len(products), 'product', 'products')} fit your "
         "categories and price band.",
@@ -289,8 +324,87 @@ def _screen(ctx: Context) -> dict[str, Any]:
             ],
             "near": _near(found.near),
             "to_read": screen.reading_order(passed, ctx.today),
+            "recall_words": recall_words(p for p in products if p.asin in fitting),
         },
     )
+
+
+# --- recalls -----------------------------------------------------------------------------
+
+# Recalls dated this many years back are counted.
+RECALL_YEARS = 5
+# This many of the newest recalls are kept with the result, to be shown.
+RECALLS_SHOWN = 3
+
+
+def years_back(day: date, years: int) -> date:
+    try:
+        return day.replace(year=day.year - years)
+    except ValueError:  # 29 February
+        return day.replace(year=day.year - years, day=28)
+
+
+def _recall_search(ctx: Context) -> dict[str, Any]:
+    words = str(ctx.step.input["words"])
+    found, source = sources.recall_search(ctx.actor, words)
+    since = years_back(ctx.today, RECALL_YEARS)
+    # The source looks for the words anywhere in a name, so "lamp" brings back "clamp".
+    # Only recalls that name the thing as whole words, in a product or the title, count.
+    naming = [r for r in found.recalls if kind.named_in(words, " | ".join([r.title, *r.products]))]
+    recent = [r for r in naming if r.date is not None and r.date >= since]
+    # The source's answer is cut to its newest recalls. When every one that is listed is
+    # recent, there may be more that are recent and not listed.
+    listed = [r.date for r in found.recalls if r.date is not None]
+    capped = found.total > len(found.recalls) and all(day >= since for day in listed)
+    more = "at least " if capped else ""
+    return result(
+        f'"{words}": {more}{_count(len(recent), "recall", "recalls")} dated '
+        f"{since.isoformat()} or later.",
+        facts=[
+            ("Returned by the source", str(found.total)),
+            ("Naming the thing as whole words", str(len(naming))),
+            (f"Dated {since.isoformat()} or later", str(len(recent))),
+        ],
+        data={
+            "words": words,
+            "since": since.isoformat(),
+            "count": len(recent),
+            "capped": capped,
+            "all_years": found.total,
+            "retrieved_on": source.retrieved_at.date().isoformat(),
+            "source": source.name,
+            "url": source.url,
+            "latest": [
+                {
+                    "number": r.number,
+                    "date": None if r.date is None else r.date.isoformat(),
+                    "title": r.title[:160],
+                    "url": r.url,
+                }
+                for r in recent[:RECALLS_SHOWN]
+            ],
+        },
+    )
+
+
+def recalls_found(steps: Sequence[Step]) -> dict[str, analysis.RecallCount]:
+    """What the recall searches of a run found, by the words searched."""
+    found: dict[str, analysis.RecallCount] = {}
+    for step in steps:
+        if step.kind != "recall_search" or step.status != "succeeded":
+            continue
+        data = (step.output or {})["data"]
+        found[str(data["words"])] = analysis.RecallCount(
+            words=str(data["words"]),
+            since=date.fromisoformat(data["since"]),
+            count=int(data["count"]),
+            capped=bool(data["capped"]),
+            retrieved_on=date.fromisoformat(data["retrieved_on"]),
+            source=str(data["source"]),
+            url=str(data["url"]),
+            latest=tuple(dict(item) for item in data["latest"]),
+        )
+    return found
 
 
 # --- analyse and challenge ---------------------------------------------------------------
@@ -301,7 +415,11 @@ UNCALIBRATED = (
 )
 
 
-def setting_of(constraints: Constraints, today: date) -> analysis.Setting:
+def setting_of(
+    constraints: Constraints,
+    today: date,
+    recalls: dict[str, analysis.RecallCount] | None = None,
+) -> analysis.Setting:
     """The planning figures of a mission, with defaults where it set none."""
     defaults: set[str] = set()
     ads = constraints.ads_share
@@ -332,6 +450,7 @@ def setting_of(constraints: Constraints, today: date) -> analysis.Setting:
         profile=PROFILE_V1,
         rules=compliance.CURRENT,
         allowed=frozenset(constraints.allow_regulated),
+        recalls=recalls or {},
     )
 
 
@@ -353,7 +472,11 @@ def default_notes(setting: analysis.Setting) -> list[str]:
 
 
 def analyse_products(
-    actor: OrgActor, asins: list[str], constraints: Constraints, today: date
+    actor: OrgActor,
+    asins: list[str],
+    constraints: Constraints,
+    today: date,
+    recalls: dict[str, analysis.RecallCount] | None = None,
 ) -> tuple[list[analysis.Analysed], analysis.Setting, list[str]]:
     """Scores the products with these ASINs that still fit. Shared with the estimate."""
     everything = catalog.everything(actor, CATALOG_LIMIT)
@@ -364,7 +487,7 @@ def analyse_products(
         actor, [p.asin for p in products], today - timedelta(days=analysis.HISTORY_DAYS)
     )
     book = reference.FeeBook(actor, today)
-    setting = setting_of(constraints, today)
+    setting = setting_of(constraints, today, recalls)
     peers = analysis.peers_by_category(everything, today)
     analysed = [
         analysis.analyse(
@@ -383,7 +506,10 @@ def _analyse(ctx: Context) -> dict[str, Any]:
     if screened is None:
         raise Fail("There is no screening to work from.")
     asins = list((screened.output or {})["data"]["asins"])
-    analysed, setting, missing = analyse_products(ctx.actor, asins, ctx.constraints, ctx.today)
+    looked_up = recalls_found(ctx.steps)
+    analysed, setting, missing = analyse_products(
+        ctx.actor, asins, ctx.constraints, ctx.today, looked_up
+    )
     kept, ranks, counts = opportunities.keep(analysed)
     opportunities.store(ctx.actor.session, ctx.actor.org_id, ctx.run.id, kept, ranks, setting)
 
@@ -438,6 +564,7 @@ def _analyse(ctx: Context) -> dict[str, Any]:
             "fee_tables_missing": missing,
             "blocked_kinds": regulated,
             "rule_set": setting.rules.version,
+            "recall_searches": len(looked_up),
             "carry": carry,
         },
     )
@@ -559,6 +686,7 @@ def _wrap_up(ctx: Context) -> dict[str, Any]:
             "candidates": len(kept),
             "added": added,
             "read": len(done),
+            "recall_searches": len(recalls_found(ctx.steps)),
         },
         "rejected": earlier["rejected"],
         "candidates": [
@@ -600,6 +728,7 @@ HANDLERS: dict[str, Handler] = {
     "amazon_search": Handler(_amazon_search, calls=1, fresh_for=timedelta(hours=1)),
     "amazon_item": Handler(_amazon_item, calls=2, fresh_for=timedelta(hours=24)),
     "screen": Handler(_screen),
+    "recall_search": Handler(_recall_search, calls=1, fresh_for=sources.RECALLS_FRESH),
     "analyse": Handler(_analyse),
     "challenge": Handler(_challenge),
     "wrap_up": Handler(_wrap_up),

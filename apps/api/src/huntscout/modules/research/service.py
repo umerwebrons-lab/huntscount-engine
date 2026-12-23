@@ -305,6 +305,10 @@ def estimate(actor: OrgActor, body: schema.MissionIn) -> EstimateOut:
     adds = min(words * depth.add_items, calls_left // 2)
     calls_left -= adds * 2
     reads = min(depth.read_items, due + adds, calls_left // 2) if found["read_amazon"] else 0
+    calls_left -= reads * 2
+    fitting = {item.asin for item in screened.passed}
+    kinds = work.recall_words(p for p in products if p.asin in fitting)
+    lookups = min(len(kinds), depth.recall_searches, calls_left) if found["recalls"] else 0
 
     stages = [StageOut(title="Plan", detail="Check the catalog and the connected sources.")]
     if searches:
@@ -328,6 +332,14 @@ def estimate(actor: OrgActor, body: schema.MissionIn) -> EstimateOut:
                 title="Refresh",
                 detail=f"Read up to {reads} products from Amazon again: old or incomplete "
                 "figures first.",
+            )
+        )
+    if lookups:
+        stages.append(
+            StageOut(
+                title="Recalls",
+                detail=f"Search the published recalls for {lookups} "
+                f"{'kind' if lookups == 1 else 'kinds'} of product.",
             )
         )
     setting = work.setting_of(body.constraints, catalog.today())
@@ -371,8 +383,8 @@ def estimate(actor: OrgActor, body: schema.MissionIn) -> EstimateOut:
     blockers = [work.EMPTY] if total == 0 and not words else []
     fixed = 5  # plan, screen, analyse, challenge, wrap up
     low = fixed
-    high = fixed + searches + adds + reads + (1 if budget["refinements"] else 0)
-    calls_high = searches + 2 * (adds + reads)
+    high = fixed + searches + adds + reads + lookups + (1 if budget["refinements"] else 0)
+    calls_high = searches + 2 * (adds + reads) + lookups
     # A source is asked at most 30 times a minute; beyond that the run waits.
     waits = (calls_high // 30) * 60
     return EstimateOut(
