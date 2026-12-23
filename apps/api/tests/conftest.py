@@ -27,6 +27,8 @@ os.environ.update(
     # A throwaway key for the test database only.
     HS_SECRET_KEY="dGVzdC1vbmx5LWtleS0wMDAwMDAwMDAwMDAwMDAwMDA=",
     HS_HTTP_CONTACT="",
+    # Tests drive the research worker themselves, one step at a time.
+    HS_WORKER="off",
 )
 
 API_DIR = Path(__file__).parent.parent

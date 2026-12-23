@@ -68,6 +68,17 @@ ORG_ROUTES: list[tuple[str, str, dict[str, str] | None]] = [
     ("DELETE", "/api/v1/watchlists/{watchlist_id}", None),
     ("PUT", "/api/v1/watchlists/{watchlist_id}/items/{asin}", None),
     ("DELETE", "/api/v1/watchlists/{watchlist_id}/items/{asin}", None),
+    ("POST", "/api/v1/missions/estimate", {}),
+    ("POST", "/api/v1/missions", {}),
+    ("GET", "/api/v1/missions", None),
+    ("GET", "/api/v1/missions/{mission_id}", None),
+    ("DELETE", "/api/v1/missions/{mission_id}", None),
+    ("GET", "/api/v1/runs/{run_id}", None),
+    ("GET", "/api/v1/runs/{run_id}/events", None),
+    ("POST", "/api/v1/runs/{run_id}/cancel", None),
+    ("POST", "/api/v1/runs/{run_id}/resume", None),
+    ("POST", "/api/v1/steps/{step_id}/retry", None),
+    ("POST", "/api/v1/runs/{run_id}/approvals/{approval_id}", {}),
 ]
 NOT_ORG_SCOPED = {
     "/api/v1/me",
@@ -141,6 +152,12 @@ def test_database_enforces_isolation_without_application_filters(client, registe
         "product_snapshots",
         "watchlists",
         "watchlist_items",
+        "research_missions",
+        "research_runs",
+        "run_steps",
+        "run_events",
+        "run_approvals",
+        "strategy_revisions",
     )
     with engine.connect() as conn:
         for table in tables:
@@ -157,6 +174,27 @@ def test_database_enforces_isolation_without_application_filters(client, registe
                 {"o": org_a, "u": alice.user_id()},
             )
     engine.dispose()
+
+
+# Tables that carry a workspace id but are read across workspaces on purpose. Each holds
+# identifiers only, and a test of its own pins down its columns.
+NOT_ROW_SECURED = {"run_queue"}
+
+
+def test_every_table_with_a_workspace_id_enforces_row_level_security(admin_engine):
+    """A new tenant table fails here until its row-level security is switched on and forced."""
+    with admin_engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "select c.relname, c.relrowsecurity and c.relforcerowsecurity"
+                " from pg_class c join pg_namespace n on n.oid = c.relnamespace"
+                " join pg_attribute a on a.attrelid = c.oid and a.attname = 'org_id'"
+                " where n.nspname = 'public' and c.relkind = 'r' and not a.attisdropped"
+            )
+        ).all()
+    assert len(rows) > 15
+    unsecured = {name for name, secured in rows if not secured}
+    assert unsecured == NOT_ROW_SECURED
 
 
 def test_audit_log_is_append_only(client, register):

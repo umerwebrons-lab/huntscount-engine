@@ -12,12 +12,20 @@ from huntscout.modules.identity import dev_auth
 from huntscout.modules.identity.router import router as identity_router
 from huntscout.modules.profitlab.router import router as profitlab_router
 from huntscout.modules.providers.router import router as providers_router
+from huntscout.modules.research import worker
+from huntscout.modules.research.router import router as research_router
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     assert_rls_enforced(get_engine())
-    yield
+    # Research runs are worked on in this process unless workers are run separately.
+    stop = worker.start_inline(get_settings()) if get_settings().worker == "inline" else None
+    try:
+        yield
+    finally:
+        if stop is not None:
+            stop()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -29,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(profitlab_router)
     app.include_router(providers_router)
     app.include_router(catalog_router)
+    app.include_router(research_router)
     if settings.auth_mode == "dev":
         app.include_router(dev_auth.router)
 

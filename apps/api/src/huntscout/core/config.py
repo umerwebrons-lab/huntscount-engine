@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     # Optional contact (an address or URL) sent to sources that ask clients to identify
     # themselves. Left unset, a generic client name is sent and nothing personal.
     http_contact: str | None = None
+    # Where research runs are worked on: inside this process, or by `python -m
+    # huntscout.modules.research.worker` started separately ("off" here).
+    worker: Literal["inline", "off"] = "inline"
 
     @model_validator(mode="after")
     def check_secret_key(self) -> Self:

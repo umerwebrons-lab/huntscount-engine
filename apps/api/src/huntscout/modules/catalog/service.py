@@ -156,6 +156,61 @@ def _find(actor: OrgActor, asin: str) -> Product:
     return product
 
 
+class Stats(BaseModel):
+    """The size of the catalog, and a mark that changes whenever its contents do."""
+
+    total: int
+    priced: int
+    measured: int
+    newest: date | None
+    fingerprint: str
+
+
+def stats(actor: OrgActor) -> Stats:
+    mine = (Product.org_id == actor.org_id, Product.marketplace == MARKETPLACE)
+    measured = func.count().filter(*(getattr(Product, name).is_not(None) for name in MEASURES))
+    total, priced, sized, newest, changed = actor.session.execute(
+        select(
+            func.count(),
+            func.count(Product.price),
+            measured,
+            func.max(Product.observed_on),
+            func.max(Product.updated_at),
+        ).where(*mine)
+    ).one()
+    stamp = changed.astimezone(UTC).isoformat() if changed else "empty"
+    return Stats(
+        total=total, priced=priced, measured=sized, newest=newest, fingerprint=f"{total}:{stamp}"
+    )
+
+
+def everything(actor: OrgActor, limit: int) -> list[ProductOut]:
+    """Every product in the catalog up to a limit, in ASIN order, for analysis."""
+    products = actor.session.scalars(
+        select(Product)
+        .where(Product.org_id == actor.org_id, Product.marketplace == MARKETPLACE)
+        .order_by(Product.asin)
+        .limit(limit)
+    ).all()
+    return [_product_out(product) for product in products]
+
+
+def by_asins(actor: OrgActor, asins: Sequence[str]) -> list[ProductOut]:
+    """The products with these ASINs that are in the catalog, in ASIN order."""
+    found: list[Product] = []
+    for chunk in _chunks(list(asins), 1000):
+        found.extend(
+            actor.session.scalars(
+                select(Product).where(
+                    Product.org_id == actor.org_id,
+                    Product.marketplace == MARKETPLACE,
+                    Product.asin.in_(chunk),
+                )
+            )
+        )
+    return [_product_out(product) for product in sorted(found, key=lambda p: p.asin)]
+
+
 def _chunks[T](items: Sequence[T], size: int) -> Iterable[Sequence[T]]:
     for start in range(0, len(items), size):
         yield items[start : start + size]

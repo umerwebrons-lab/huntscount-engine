@@ -2,6 +2,7 @@
 
 import hashlib
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 from urllib.parse import quote_plus
@@ -233,6 +234,27 @@ def _bookkeep(
         connection.last_check_at = _now()
         connection.last_check_ok = ok
         connection.last_check_detail = detail[:300]
+
+
+def counting() -> AbstractContextManager[list[http.Call]]:
+    """Counts the real calls made inside the block, whichever source they went to."""
+    return http.recording()
+
+
+def failure_kind(exc: AppError) -> Literal["busy", "refused", "unavailable", "other"]:
+    """Why a lookup failed, for code that must decide whether trying again can help.
+
+    busy: asked to slow down. refused: our credentials or permissions were turned down, so
+    a retry cannot pass. unavailable: the source failed and may recover. other: not a
+    failure of the source at all (nothing by that name, not connected).
+    """
+    cause = exc.__cause__
+    upstream = cause.status if isinstance(cause, http.ProviderError) else None
+    if exc.status == 429 or upstream == 429:
+        return "busy"
+    if exc.status != 502:
+        return "other"
+    return "refused" if upstream in (400, 401, 403) else "unavailable"
 
 
 def _limit(actor: OrgActor, key: str) -> None:

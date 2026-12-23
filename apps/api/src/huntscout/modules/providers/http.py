@@ -53,13 +53,19 @@ _recorder: ContextVar[list[Call] | None] = ContextVar("provider_calls", default=
 
 @contextmanager
 def recording() -> Iterator[list[Call]]:
-    """Collects every real call made inside the block, including the ones that fail."""
+    """Collects every real call made inside the block, including the ones that fail.
+
+    Blocks nest: when one ends, its calls are also handed to the block around it.
+    """
     calls: list[Call] = []
+    outer = _recorder.get()
     token = _recorder.set(calls)
     try:
         yield calls
     finally:
         _recorder.reset(token)
+        if outer is not None:
+            outer.extend(calls)
 
 
 def reset_breakers() -> None:

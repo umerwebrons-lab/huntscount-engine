@@ -37,6 +37,20 @@ def audit(
     )
 
 
+def member_actor(session: Session, org_id: UUID, user_id: UUID) -> OrgActor | None:
+    """The member as an actor for work done on their behalf, or None if they have left.
+
+    The session must already be set to the workspace.
+    """
+    user = session.get(User, user_id)
+    role = session.scalar(
+        select(Membership.role).where(Membership.org_id == org_id, Membership.user_id == user_id)
+    )
+    if user is None or role is None:
+        return None
+    return OrgActor(session, user, org_id, Role(role))
+
+
 def create_organization(actor: Actor, name: str) -> Organization:
     org = Organization(id=uuid4(), name=name)
     set_org_context(actor.session, org.id)
