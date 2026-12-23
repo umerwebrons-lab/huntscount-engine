@@ -194,6 +194,7 @@ def detail_of(a: Analysed, setting: Setting) -> dict[str, Any]:
         "unknown_points": _plain(setting.profile.unknown_points),
         "compliance": a.compliance,
         "recalls": a.recalls,
+        "interest": a.interest,
         "critique": None,
     }
 

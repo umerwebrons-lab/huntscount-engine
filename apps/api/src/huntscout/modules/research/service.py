@@ -12,7 +12,7 @@ from huntscout.core.errors import AppError, not_found
 from huntscout.modules.catalog import service as catalog
 from huntscout.modules.identity import service as identity
 from huntscout.modules.identity.deps import OrgActor
-from huntscout.modules.research import engine, opportunities, schema, screen
+from huntscout.modules.research import engine, kind, opportunities, schema, screen
 from huntscout.modules.research import steps as work
 from huntscout.modules.research.machine import TERMINAL, S, Status
 from huntscout.modules.research.models import Approval, Event, Mission, Revision, Run, Step
@@ -309,6 +309,9 @@ def estimate(actor: OrgActor, body: schema.MissionIn) -> EstimateOut:
     fitting = {item.asin for item in screened.passed}
     kinds = work.recall_words(p for p in products if p.asin in fitting)
     lookups = min(len(kinds), depth.recall_searches, calls_left) if found["recalls"] else 0
+    calls_left -= lookups
+    named = [words for words in kinds if kind.names_an_article(words)]
+    readings = min(len(named), depth.interest_lookups, calls_left // 2) if found["interest"] else 0
 
     stages = [StageOut(title="Plan", detail="Check the catalog and the connected sources.")]
     if searches:
@@ -340,6 +343,14 @@ def estimate(actor: OrgActor, body: schema.MissionIn) -> EstimateOut:
                 title="Recalls",
                 detail=f"Search the published recalls for {lookups} "
                 f"{'kind' if lookups == 1 else 'kinds'} of product.",
+            )
+        )
+    if readings:
+        stages.append(
+            StageOut(
+                title="Interest",
+                detail=f"Read three years of public interest in {readings} "
+                f"{'kind' if readings == 1 else 'kinds'} of product.",
             )
         )
     setting = work.setting_of(body.constraints, catalog.today())
@@ -383,8 +394,9 @@ def estimate(actor: OrgActor, body: schema.MissionIn) -> EstimateOut:
     blockers = [work.EMPTY] if total == 0 and not words else []
     fixed = 5  # plan, screen, analyse, challenge, wrap up
     low = fixed
-    high = fixed + searches + adds + reads + lookups + (1 if budget["refinements"] else 0)
-    calls_high = searches + 2 * (adds + reads) + lookups
+    high = fixed + searches + adds + reads + lookups + readings
+    high += 1 if budget["refinements"] else 0
+    calls_high = searches + 2 * (adds + reads + readings) + lookups
     # A source is asked at most 30 times a minute; beyond that the run waits.
     waits = (calls_high // 30) * 60
     return EstimateOut(

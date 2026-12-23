@@ -38,6 +38,22 @@ FALLING = D("-0.20")
 WEAK_AT_CAUTIONS = 3
 # This many recalls of things of the same name in five years is a caution, not a note.
 RECALLS_CAUTION_AT = 5
+# Figures read in a month this far above a typical one are a caution; nearer, a note.
+SEASON_CAUTION_AT = Decimal("1.5")
+MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
 
 AGEING = ("price", "bsr", "monthly_sales", "monthly_revenue", "review_count", "rating")
 
@@ -426,7 +442,33 @@ def challenge(
                 "recalls.count",
             )
 
-    # 10. What is not known at all.
+    # 10. Sales read at the busy time of year.
+    interest = detail.get("interest") or {}
+    busy = [int(month) for month in interest.get("peak_months") or []]
+    read_on = str((detail.get("figures") or {}).get("observed_on") or "")
+    if busy and len(read_on) >= 7 and read_on[5:7].isdigit():
+        month = int(read_on[5:7])
+        index = {int(s["month"]): str(s["index"]) for s in interest.get("seasonality", [])}
+        if month in busy:
+            strong = (_number(index.get(month)) or D(0)) >= SEASON_CAUTION_AT
+            add(
+                "seasonal_reading",
+                "caution" if strong else "note",
+                f"The figures were read in {MONTHS[month - 1]}, when interest in this kind of "
+                f"thing runs at {index.get(month, 'more than 1.15')} times a typical month. "
+                "Twelve months of sales may come to less than twelve times this one.",
+                "interest.peak",
+            )
+        else:
+            add(
+                "seasonal",
+                "note",
+                f"Interest in this kind of thing is seasonal, highest in {MONTHS[busy[0] - 1]}. "
+                f"The sales figures are one reading, taken in {MONTHS[month - 1]}.",
+                "interest.peak",
+            )
+
+    # 11. What is not known at all.
     unknown = [
         str(d.get("label", d.get("key", "")))
         for d in detail.get("dimensions", [])

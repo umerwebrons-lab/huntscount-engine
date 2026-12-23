@@ -41,6 +41,9 @@ class Interest(BaseModel):
     # Empty when there are under 24 months of data: one year cannot show a repeating pattern.
     seasonality: list[Season]
     peak_months: list[int]
+    # The newest month, when the source had plainly not finished counting it. It is not in
+    # `months` and not in any figure worked out from them.
+    left_out: Month | None = None
 
 
 class Titles(BaseModel):
@@ -78,6 +81,23 @@ def parse(payload: Any) -> list[Month]:
         if isinstance(stamp, str) and len(stamp) >= 6 and isinstance(views, int) and views >= 0:
             months.append(Month(month=f"{stamp[:4]}-{stamp[4:6]}", views=views))
     return sorted(months, key=lambda m: m.month)
+
+
+def complete(months: list[Month]) -> tuple[list[Month], Month | None]:
+    """Leaves out a newest month that the source has plainly not finished counting.
+
+    The newest month sometimes arrives with a handful of views and fills in later (seen on
+    2026-12-23: 10 views after months of about 450). Counted as it stands, it drags the last
+    year down and makes its calendar month look quiet. A month under a quarter of the middle
+    one of the three before it is taken to be unfinished.
+    """
+    if len(months) < 4:
+        return months, None
+    *earlier, last = months
+    middle = sorted(month.views for month in earlier[-3:])[1]
+    if middle > 0 and last.views * 4 < middle:
+        return earlier, last
+    return months, None
 
 
 def seasonality(months: list[Month]) -> list[Season]:
@@ -134,13 +154,14 @@ def pageviews(article: str, today: date, contact: str | None) -> Interest:
         headers={"User-Agent": user_agent(contact)},
         not_found="No English Wikipedia article has exactly that title, or it has no views.",
     )
-    months = parse(response.data)
+    months, left_out = complete(parse(response.data))
     seasons = seasonality(months)
     return Interest(
         article=title.replace("_", " "),
         months=months,
         seasonality=seasons,
         peak_months=peaks(seasons),
+        left_out=left_out,
     )
 
 

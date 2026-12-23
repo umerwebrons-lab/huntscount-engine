@@ -103,6 +103,22 @@ FX = b'{"amount":1.0,"base":"USD","date":"2026-12-22","rates":{"CNY":6.7065}}'
 TITLES = ["garlic press", ["Garlic press", "Jessica Garlick"], ["", ""], ["u1", "u2"]]
 
 
+def test_a_newest_month_the_source_has_not_finished_counting_is_left_out():
+    def series(*views):
+        return [wikimedia.Month(month=f"2026-{n + 1:02d}", views=v) for n, v in enumerate(views)]
+
+    # Ten views after months of about 450: left out, and said to be.
+    kept, left_out = wikimedia.complete(series(529, 458, 437, 473, 10))
+    assert [m.views for m in kept] == [529, 458, 437, 473]
+    assert left_out is not None and (left_out.month, left_out.views) == ("2026-05", 10)
+    # A real fall is kept: it is a quarter of the middle of the three months before, or more.
+    assert wikimedia.complete(series(500, 500, 500, 125)) == (series(500, 500, 500, 125), None)
+    assert wikimedia.complete(series(500, 500, 500, 124))[1] is not None
+    # Too short a series to judge, or one that was always near nothing, is left as it is.
+    assert wikimedia.complete(series(500, 500, 3)) == (series(500, 500, 3), None)
+    assert wikimedia.complete(series(0, 0, 0, 0)) == (series(0, 0, 0, 0), None)
+
+
 def pageviews(months: int = 36) -> dict:
     """Three years in which every December has twice the views of any other month."""
     items = []

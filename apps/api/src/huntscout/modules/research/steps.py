@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from huntscout.core.config import Settings
+from huntscout.core.errors import AppError
 from huntscout.modules.catalog import service as catalog
 from huntscout.modules.compliance import rules as compliance
 from huntscout.modules.identity.deps import OrgActor
@@ -149,6 +150,19 @@ def survey(
             "Recalls are not looked up: the recalls source has not answered a check in this "
             "workspace yet. Check it under Data sources, then start a mission again."
         )
+    views = sources.get_provider(actor, sources.INTEREST)
+    interest_wanted = budget_calls > 0 and depth.interest_lookups > 0
+    read_interest = interest_wanted and views.state == "verified_live"
+    if interest_wanted and views.state == "failing":
+        notes.append(
+            "The last call to the page-views source failed, so public interest is not read in "
+            "this run. Check it under Data sources."
+        )
+    elif interest_wanted and not read_interest:
+        notes.append(
+            "Public interest is not read: the page-views source has not answered a check in "
+            "this workspace yet. Check it under Data sources, then start a mission again."
+        )
     can = wanted and usable
     words = list(constraints.keywords) if can and depth.add_items else []
     account = "Not connected" if not amazon.has_credential else "Connected" if usable else "Failing"
@@ -158,6 +172,7 @@ def survey(
         "search_words": words,
         "read_amazon": bool(can and depth.read_items),
         "recalls": look_up,
+        "interest": read_interest,
         "fee_tables_missing": tables,
         "notes": notes,
         "strategies": [
@@ -197,6 +212,18 @@ def survey(
                     "Consumer Product Safety Commission has published."
                     if look_up
                     else "Needs standard or deep depth, calls allowed and a recalls source "
+                    "that has answered a check."
+                ),
+            },
+            {
+                "key": "interest_lookup",
+                "name": "Read public interest in the kinds of product that fit",
+                "used": read_interest,
+                "why": (
+                    f"Up to {depth.interest_lookups} kinds of product: three years of page views "
+                    "of the English Wikipedia article of that name."
+                    if read_interest
+                    else "Needs standard or deep depth, calls allowed and a page-views source "
                     "that has answered a check."
                 ),
             },
@@ -303,6 +330,7 @@ def _screen(ctx: Context) -> dict[str, Any]:
     found = screen.screen(items(products), ctx.constraints)
     passed = sorted(found.passed, key=lambda item: (item.title.casefold(), item.asin))
     fitting = {item.asin for item in passed}
+    kinds = recall_words(p for p in products if p.asin in fitting)
     return result(
         f"{len(passed)} of {_count(len(products), 'product', 'products')} fit your "
         "categories and price band.",
@@ -324,7 +352,8 @@ def _screen(ctx: Context) -> dict[str, Any]:
             ],
             "near": _near(found.near),
             "to_read": screen.reading_order(passed, ctx.today),
-            "recall_words": recall_words(p for p in products if p.asin in fitting),
+            "recall_words": kinds,
+            "interest_words": [words for words in kinds if kind.names_an_article(words)],
         },
     )
 
@@ -407,6 +436,74 @@ def recalls_found(steps: Sequence[Step]) -> dict[str, analysis.RecallCount]:
     return found
 
 
+# --- public interest ---------------------------------------------------------------------
+
+
+def _interest_lookup(ctx: Context) -> dict[str, Any]:
+    words = str(ctx.step.input["words"])
+    titles, _ = sources.interest_titles(ctx.actor, ctx.settings, words)
+    article = kind.article_for(words, titles.titles)
+    nothing = result(
+        f'"{words}": no English Wikipedia article has exactly that name.',
+        data={"words": words, "article": None},
+    )
+    if article is None:
+        return nothing
+    try:
+        seen, source = sources.interest_views(ctx.actor, ctx.settings, article)
+    except AppError as exc:
+        # An article nobody has viewed is the same as no article: a gap, not a failure.
+        if exc.code == "not_found_at_source":
+            return nothing
+        raise
+    return result(
+        f'"{words}": {_count(len(seen.months), "month", "months")} of page views of the '
+        f'article "{seen.article}".',
+        data={
+            "words": words,
+            "article": seen.article,
+            "url": source.url,
+            "source": source.name,
+            "retrieved_on": source.retrieved_at.date().isoformat(),
+            "months": [month.model_dump() for month in seen.months],
+            "seasonality": [season.model_dump() for season in seen.seasonality],
+            "peak_months": list(seen.peak_months),
+            "left_out": None if seen.left_out is None else seen.left_out.model_dump(),
+        },
+    )
+
+
+def _left_out(month: object) -> tuple[str, int] | None:
+    if not isinstance(month, dict):
+        return None
+    return str(month["month"]), int(month["views"])
+
+
+def interest_found(steps: Sequence[Step]) -> dict[str, analysis.InterestSeen]:
+    """What the run read about public interest, by the words searched."""
+    found: dict[str, analysis.InterestSeen] = {}
+    for step in steps:
+        if step.kind != "interest_lookup" or step.status != "succeeded":
+            continue
+        data = (step.output or {})["data"]
+        words = str(data["words"])
+        if data.get("article") is None:
+            found[words] = analysis.InterestSeen(words=words, article=None)
+            continue
+        found[words] = analysis.InterestSeen(
+            words=words,
+            article=str(data["article"]),
+            url=str(data["url"]),
+            source=str(data["source"]),
+            retrieved_on=date.fromisoformat(data["retrieved_on"]),
+            months=tuple((str(m["month"]), int(m["views"])) for m in data["months"]),
+            seasonality=tuple((int(s["month"]), str(s["index"])) for s in data["seasonality"]),
+            peak_months=tuple(int(month) for month in data["peak_months"]),
+            left_out=_left_out(data.get("left_out")),
+        )
+    return found
+
+
 # --- analyse and challenge ---------------------------------------------------------------
 
 UNCALIBRATED = (
@@ -419,6 +516,7 @@ def setting_of(
     constraints: Constraints,
     today: date,
     recalls: dict[str, analysis.RecallCount] | None = None,
+    interest: dict[str, analysis.InterestSeen] | None = None,
 ) -> analysis.Setting:
     """The planning figures of a mission, with defaults where it set none."""
     defaults: set[str] = set()
@@ -451,6 +549,7 @@ def setting_of(
         rules=compliance.CURRENT,
         allowed=frozenset(constraints.allow_regulated),
         recalls=recalls or {},
+        interest=interest or {},
     )
 
 
@@ -477,6 +576,7 @@ def analyse_products(
     constraints: Constraints,
     today: date,
     recalls: dict[str, analysis.RecallCount] | None = None,
+    interest: dict[str, analysis.InterestSeen] | None = None,
 ) -> tuple[list[analysis.Analysed], analysis.Setting, list[str]]:
     """Scores the products with these ASINs that still fit. Shared with the estimate."""
     everything = catalog.everything(actor, CATALOG_LIMIT)
@@ -487,7 +587,7 @@ def analyse_products(
         actor, [p.asin for p in products], today - timedelta(days=analysis.HISTORY_DAYS)
     )
     book = reference.FeeBook(actor, today)
-    setting = setting_of(constraints, today, recalls)
+    setting = setting_of(constraints, today, recalls, interest)
     peers = analysis.peers_by_category(everything, today)
     analysed = [
         analysis.analyse(
@@ -508,7 +608,7 @@ def _analyse(ctx: Context) -> dict[str, Any]:
     asins = list((screened.output or {})["data"]["asins"])
     looked_up = recalls_found(ctx.steps)
     analysed, setting, missing = analyse_products(
-        ctx.actor, asins, ctx.constraints, ctx.today, looked_up
+        ctx.actor, asins, ctx.constraints, ctx.today, looked_up, interest_found(ctx.steps)
     )
     kept, ranks, counts = opportunities.keep(analysed)
     opportunities.store(ctx.actor.session, ctx.actor.org_id, ctx.run.id, kept, ranks, setting)
@@ -687,6 +787,7 @@ def _wrap_up(ctx: Context) -> dict[str, Any]:
             "added": added,
             "read": len(done),
             "recall_searches": len(recalls_found(ctx.steps)),
+            "interest_lookups": len(interest_found(ctx.steps)),
         },
         "rejected": earlier["rejected"],
         "candidates": [
@@ -729,6 +830,7 @@ HANDLERS: dict[str, Handler] = {
     "amazon_item": Handler(_amazon_item, calls=2, fresh_for=timedelta(hours=24)),
     "screen": Handler(_screen),
     "recall_search": Handler(_recall_search, calls=1, fresh_for=sources.RECALLS_FRESH),
+    "interest_lookup": Handler(_interest_lookup, calls=2, fresh_for=sources.INTEREST_FRESH),
     "analyse": Handler(_analyse),
     "challenge": Handler(_challenge),
     "wrap_up": Handler(_wrap_up),

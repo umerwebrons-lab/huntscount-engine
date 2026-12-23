@@ -167,20 +167,9 @@ def lookup_interest(
     """Three years of monthly page views for an article named exactly, or found by words."""
     if (q is None) == (article is None):
         raise AppError(422, "invalid_request", "Give either words to search or an article title.")
-    contact = settings.http_contact
     alternatives: list[str] = []
     if q is not None:
-        words = " ".join(q.split())
-        titles, _ = service.lookup(
-            actor,
-            wikimedia.KEY,
-            "find",
-            (words.lower(),),
-            timedelta(days=7),
-            wikimedia.Titles,
-            lambda: wikimedia.find(words, contact),
-            wikimedia.ARTICLE,
-        )
+        titles, _ = service.interest_titles(actor, settings, q)
         if not titles.titles:
             raise AppError(
                 404,
@@ -188,18 +177,7 @@ def lookup_interest(
                 "No English Wikipedia article matches those words. Try a more general name.",
             )
         article, alternatives = titles.titles[0], titles.titles[1:]
-    title = " ".join((article or "").replace("_", " ").split())
-    today = service.today()
-    result, source = service.lookup(
-        actor,
-        wikimedia.KEY,
-        "pageviews",
-        (title, *wikimedia.window(today)),
-        timedelta(days=3),
-        wikimedia.Interest,
-        lambda: wikimedia.pageviews(title, today, contact),
-        wikimedia.page_url(title),
-    )
+    result, source = service.interest_views(actor, settings, article or "")
     return InterestOut(
         source=source,
         data_class="observed",

@@ -110,6 +110,26 @@ def named_in(words: str, text: str) -> bool:
     return _whole(words).search(plain) is not None
 
 
+def names_an_article(words: str) -> bool:
+    """One word is too little to choose an article by: "Tong" is not about kitchen tongs."""
+    return len(words.split()) >= WORDS
+
+
+def article_for(words: str, titles: list[str]) -> str | None:
+    """The first title that is exactly the name of the thing, singular or plural.
+
+    "garlic press" takes "Garlic press" and leaves "Jessica Garlick" and "Press (album)":
+    an article about something else says nothing about this product.
+    """
+    if not names_an_article(words):
+        return None
+    for title in titles:
+        plain = " ".join(re.sub(r"[^a-z0-9]+", " ", title.casefold()).split())
+        if _whole(words).fullmatch(plain):
+            return title
+    return None
+
+
 METHOD = (
     'The part of the product\'s name before its first comma, dash, bracket, "for" or '
     '"with"; without the brand, sizes, colours, materials and other describing words; the '

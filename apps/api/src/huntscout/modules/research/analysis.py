@@ -163,6 +163,26 @@ class RecallCount:
 
 
 @dataclass(frozen=True)
+class InterestSeen:
+    """Three years of page views of the article named as a kind of product is, if any."""
+
+    words: str
+    # None when no article has exactly that name.
+    article: str | None
+    url: str = ""
+    source: str = ""
+    retrieved_on: date | None = None
+    # ("2026-11", views), oldest first.
+    months: tuple[tuple[str, int], ...] = ()
+    # (calendar month, views in it over a typical month), when two years or more are known.
+    seasonality: tuple[tuple[int, str], ...] = ()
+    # Calendar months at least 15% above a typical month, strongest first.
+    peak_months: tuple[int, ...] = ()
+    # The newest month and its views, when the source had not finished counting it.
+    left_out: tuple[str, int] | None = None
+
+
+@dataclass(frozen=True)
 class Setting:
     """What holds for every product of one run."""
 
@@ -178,6 +198,8 @@ class Setting:
     allowed: frozenset[str] = frozenset()
     # What the run's searches of the published recalls found, by the words searched.
     recalls: Mapping[str, RecallCount] = field(default_factory=dict)
+    # What the run read about public interest, by the same words.
+    interest: Mapping[str, InterestSeen] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -208,6 +230,8 @@ class Analysed:
     compliance: dict[str, Any]
     # What a search of the published recalls found for this kind of product, if one ran.
     recalls: dict[str, Any] | None = None
+    # Public interest in this kind of product over three years, if it was read.
+    interest: dict[str, Any] | None = None
 
 
 class FeeSource(Protocol):
@@ -1291,6 +1315,198 @@ def _compliance(work: _Work, product: ProductOut) -> dict[str, Any]:
     }
 
 
+MONTH_NAMES = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+def _unfinished(left_out: tuple[str, int] | None) -> str:
+    """Says which newest month was not counted, so the reader can see why it is missing."""
+    if left_out is None:
+        return ""
+    month, views = left_out
+    number = month[5:7]
+    named = (
+        f"{MONTH_NAMES[int(number) - 1]} {month[:4]}"
+        if number.isdigit() and 1 <= int(number) <= 12
+        else month
+    )
+    return (
+        f" {named} is not among them: the source had counted only {views} "
+        f"{'view' if views == 1 else 'views'} for it when it was read."
+    )
+
+
+def _interest(work: _Work, product: ProductOut) -> dict[str, Any] | None:
+    """Page views of the article named as this kind of thing is: when people look it up."""
+    words = kind.words_for(product.title, product.brand)
+    if words is None:
+        return None
+    if not kind.names_an_article(words):
+        work.lever(
+            "demand",
+            f'One word ("{words}") is too little to choose a Wikipedia article by, so public '
+            "interest was not read. Product checks reads the article you choose.",
+        )
+        return None
+    seen = work.setting.interest.get(words)
+    if seen is None:
+        work.lever(
+            "demand",
+            f'Public interest in "{words}" was not read in this run. A standard or deep '
+            "mission reads it once the page-views source has answered a check under Data "
+            "sources.",
+        )
+        return None
+    if seen.article is None or not seen.months:
+        work.lever(
+            "demand",
+            f'No English Wikipedia article is named exactly "{words}", so interest over time '
+            "could not be read. Product checks searches with words of your own.",
+        )
+        return {"words": words, "article": None}
+    named = f'the English Wikipedia article "{seen.article}"'
+    article_key = work.fact(
+        Fact(
+            key="interest.article",
+            label="Article read for public interest",
+            value=seen.article,
+            kind="calculation",
+            data_class="platform_estimate",
+            source="Worked out from the product's name",
+            observed_on=work.setting.today,
+            method=(
+                "The English Wikipedia article whose title is exactly the words worked out "
+                "from the product's name. " + kind.METHOD
+            ),
+        )
+    )
+    views = [count for _, count in seen.months]
+    last = views[-12:]
+    typical = sum(last) // len(last)
+    views_key = work.fact(
+        Fact(
+            key="interest.views",
+            label="Page views a month, last twelve months",
+            value=whole(typical),
+            kind="lookup",
+            data_class="observed",
+            source=seen.source,
+            observed_on=seen.retrieved_on,
+            method=(
+                f"The average of the last {len(last)} complete months of views by people of "
+                f"{named}." + _unfinished(seen.left_out)
+            ),
+            inputs=(article_key,),
+        )
+    )
+    if seen.peak_months:
+        month = seen.peak_months[0]
+        index = dict(seen.seasonality)[month]
+        peak_key = work.fact(
+            Fact(
+                key="interest.peak",
+                label="Busiest months for page views",
+                value=", ".join(
+                    f"{MONTH_NAMES[busy - 1]} at {dict(seen.seasonality)[busy]}"
+                    for busy in seen.peak_months
+                )
+                + " times a typical month",
+                kind="calculation",
+                data_class="observed",
+                source=seen.source,
+                observed_on=seen.retrieved_on,
+                method=(
+                    "The average views in each calendar month over three years, divided by the "
+                    "average of all months. A month counts as busy from 1.15."
+                ),
+                inputs=(views_key,),
+            )
+        )
+        work.find(
+            "interest_season",
+            "demand",
+            f"Page views of {named} are highest in {MONTH_NAMES[month - 1]}, at {index} times a "
+            "typical month. That is when people look the thing up, which is not the same as "
+            "when it sells on Amazon.",
+            peak_key,
+            article_key,
+        )
+    elif seen.seasonality:
+        work.find(
+            "interest_steady",
+            "demand",
+            f"Page views of {named} show no month that stands 15% above a typical month over "
+            "three years. That is a sign of steady interest, not a measure of sales.",
+            views_key,
+            article_key,
+        )
+    change: Decimal | None = None
+    before = sum(views[-24:-12])
+    if len(views) >= 24 and before > 0:
+        change = D(sum(last)) / D(before) - 1
+        direction = "higher" if change > 0 else "lower"
+        said = (
+            "about the same as"
+            if abs(change) < D("0.005")
+            else f"{pct(abs(change))} {direction} than"
+        )
+        change_key = work.fact(
+            Fact(
+                key="interest.change",
+                label="Page views, last twelve months against the twelve before",
+                value=("+" if change > 0 else "") + pct(change),
+                kind="calculation",
+                data_class="observed",
+                source=seen.source,
+                observed_on=seen.retrieved_on,
+                method="Views in the last twelve complete months over views in the twelve before.",
+                inputs=(views_key,),
+            )
+        )
+        work.find(
+            "interest_change",
+            "demand",
+            f"Views of {named} in the last twelve months were {said} in the twelve months before.",
+            change_key,
+            article_key,
+        )
+    work.lever(
+        "demand",
+        "Page views show interest, not sales, and the article is a guess from the product's "
+        "name. Product checks draws the three years and lets you choose another article.",
+    )
+    return {
+        "words": words,
+        "article": seen.article,
+        "url": seen.url,
+        "source": seen.source,
+        "retrieved_on": None if seen.retrieved_on is None else seen.retrieved_on.isoformat(),
+        "months": [{"month": month, "views": count} for month, count in seen.months],
+        "seasonality": [{"month": month, "index": index} for month, index in seen.seasonality],
+        "peak_months": list(seen.peak_months),
+        "typical_views": typical,
+        "left_out": (
+            None
+            if seen.left_out is None
+            else {"month": seen.left_out[0], "views": seen.left_out[1]}
+        ),
+        "change": None if change is None else str(change.quantize(D("0.0001"))),
+        "evidence": views_key,
+    }
+
+
 RECALLS_BY = "U.S. Consumer Product Safety Commission"
 
 
@@ -1426,6 +1642,7 @@ def analyse(
     _stability(work, history)
     checked = _compliance(work, product)
     recalled = _recalls(work, product)
+    interested = _interest(work, product)
     if work.draft_fees:
         work.lever(
             "profitability",
@@ -1479,4 +1696,5 @@ def analyse(
         figures=figures,
         compliance=checked,
         recalls=recalled,
+        interest=interested,
     )

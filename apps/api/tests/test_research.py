@@ -449,6 +449,7 @@ def test_a_run_plans_screens_checks_and_completes(stocked):
         "added": 0,
         "read": 0,
         "recall_searches": 0,
+        "interest_lookups": 0,
     }
     assert run["result"]["failures"] == []
     # Five steps, nothing asked of any data source, and no money.
@@ -1037,6 +1038,7 @@ def test_a_connected_account_finds_adds_and_reads_items_within_the_call_limit(
         "added": 2,
         "read": 2,
         "recall_searches": 0,
+        "interest_lookups": 0,
     }
     assert [c["asin"] for c in run["result"]["candidates"]] == ["B0AAAAAAA1", "B0AAAAAAA9"]
     assert run["result"]["candidates"][0]["price"] == "16.99"

@@ -141,6 +141,8 @@ class DepthPlan:
     add_items: int
     # How many kinds of product may be searched for in the public record of recalls.
     recall_searches: int = 0
+    # How many kinds of product may have their public interest read. Two calls each.
+    interest_lookups: int = 0
 
 
 DEPTHS: dict[str, DepthPlan] = {
@@ -155,6 +157,7 @@ DEPTHS: dict[str, DepthPlan] = {
         read_items=10,
         add_items=5,
         recall_searches=15,
+        interest_lookups=8,
     ),
     "deep": DepthPlan(
         steps=150,
@@ -164,6 +167,7 @@ DEPTHS: dict[str, DepthPlan] = {
         read_items=30,
         add_items=10,
         recall_searches=50,
+        interest_lookups=25,
     ),
 }
 

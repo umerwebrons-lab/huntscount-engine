@@ -241,7 +241,25 @@ def next_action(view: View) -> Action:
                 ]
             )
 
-    # 6. Score what fits: demand, competition and what each product may cost.
+    # 6. Read public interest in the same kinds of product: three years of page views.
+    if capabilities.get("interest") and not any(s.stage == "interest" for s in view.steps):
+        limit = min(depth.interest_lookups, calls_left // 2)
+        kinds = list(found.get("interest_words", []))[:limit]
+        if kinds:
+            return Add(
+                [
+                    StepSpec(
+                        "interest",
+                        "interest_lookup",
+                        f'Read public interest in "{kind}"',
+                        {"words": kind},
+                        critical=False,
+                    )
+                    for kind in kinds
+                ]
+            )
+
+    # 7. Score what fits: demand, competition and what each product may cost.
     # A new attempt at the recalls is a new reason to score again.
     looked_up = sorted(
         str(s.id) for s in view.steps if s.kind == "recall_search" and s.status == "succeeded"
@@ -249,6 +267,11 @@ def next_action(view: View) -> Action:
     based_on: dict[str, Any] = {"screen": str(screened.id)}
     if looked_up:
         based_on["recalls"] = looked_up
+    interest_read = sorted(
+        str(s.id) for s in view.steps if s.kind == "interest_lookup" and s.status == "succeeded"
+    )
+    if interest_read:
+        based_on["interest"] = interest_read
     analysed = next(
         (
             s
@@ -269,7 +292,7 @@ def next_action(view: View) -> Action:
             ]
         )
 
-    # 7. Argue against the results, then write them up.
+    # 8. Argue against the results, then write them up.
     checked = {"analysis": str(analysed.id)}
     if not any(
         s.kind == "challenge" and s.input == checked and s.status == "succeeded" for s in view.steps

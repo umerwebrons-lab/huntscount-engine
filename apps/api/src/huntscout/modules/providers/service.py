@@ -435,6 +435,50 @@ def recall_search(actor: OrgActor, words: str) -> tuple[cpsc.RecallResult, Sourc
     )
 
 
+# --- public interest ----------------------------------------------------------------------
+
+INTEREST = wikimedia.KEY
+# How long three years of monthly page views are reused: a new month arrives once a month.
+INTEREST_FRESH = timedelta(days=3)
+
+
+def interest_titles(
+    actor: OrgActor, settings: Settings, words: str
+) -> tuple[wikimedia.Titles, Source]:
+    """English Wikipedia article titles that match the words, best first."""
+    query = " ".join(words.split())
+    contact = settings.http_contact
+    return lookup(
+        actor,
+        wikimedia.KEY,
+        "find",
+        (query.lower(),),
+        timedelta(days=7),
+        wikimedia.Titles,
+        lambda: wikimedia.find(query, contact),
+        wikimedia.ARTICLE,
+    )
+
+
+def interest_views(
+    actor: OrgActor, settings: Settings, article: str
+) -> tuple[wikimedia.Interest, Source]:
+    """Three years of monthly page views of the article with exactly this title."""
+    title = " ".join(article.replace("_", " ").split())
+    day = today()
+    contact = settings.http_contact
+    return lookup(
+        actor,
+        wikimedia.KEY,
+        "pageviews",
+        (title, *wikimedia.window(day)),
+        INTEREST_FRESH,
+        wikimedia.Interest,
+        lambda: wikimedia.pageviews(title, day, contact),
+        wikimedia.page_url(title),
+    )
+
+
 # --- Amazon, with the workspace's own account ----------------------------------------------
 
 _OK = "The last call succeeded."
